@@ -85,6 +85,10 @@ def conferir_um(arquivo: Path):
     processo = subprocess.run(
         [SHA256SUM, "-c", arquivo.name], cwd=str(arquivo.parent),
         capture_output=True, text=True,
+        # O sha256sum do GNU (Linux) traduz a saida pelo locale: sob pt_BR
+        # imprime "FALHOU", nao "FAILED", e a prova de adulteracao nao casava.
+        # LC_ALL=C forca a saida canonica em ingles nos dois sistemas.
+        env={**os.environ, "LC_ALL": "C", "LANG": "C"},
     )
     return processo.returncode, processo.stdout + processo.stderr
 

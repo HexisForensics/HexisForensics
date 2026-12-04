@@ -425,6 +425,7 @@ class ADBClient:
         argumentos += [caminho_remoto, str(destino)]
 
         limite_sem_sinal = segundos_sem_sinal or self.SEGUNDOS_SEM_SINAL
+        falha_ao_lancar = False
         try:
             codigo_saida, saida, erro, foi_cancelado, expirou = self._executar_copia(
                 argumentos, cancelado, ao_progredir, limite_sem_sinal
@@ -432,6 +433,7 @@ class ADBClient:
         except OSError as exc:
             codigo_saida, saida, erro = -1, "", f"Falha ao executar o ADB: {exc}"
             foi_cancelado = expirou = False
+            falha_ao_lancar = True
 
         arquivos = [caminho for caminho in destino.rglob("*") if caminho.is_file()]
         bytes_copiados = sum(caminho.stat().st_size for caminho in arquivos)
@@ -440,6 +442,15 @@ class ADBClient:
             situacao = SituacaoPull.CANCELADO
         elif expirou:
             situacao = SituacaoPull.EXPIRADO
+        elif falha_ao_lancar:
+            # O ADB nem chegou a rodar (binario ausente ou nao executavel): e
+            # falha da ESTACAO, nunca uma conclusao sobre o aparelho. O texto do
+            # erro do SO traz "No such file or directory" sobre o BINARIO local
+            # e, lido como marcador por _classificar_pull, viraria INEXISTENTE
+            # -- "o caminho nao existe no aparelho". Revelado ao rodar no Linux
+            # (Kali), onde o FileNotFoundError carrega esse texto; no Windows o
+            # WinError ("cannot find the file specified") escapava para ERRO.
+            situacao = SituacaoPull.ERRO
         else:
             situacao = self._classificar_pull(codigo_saida, erro, len(arquivos))
 

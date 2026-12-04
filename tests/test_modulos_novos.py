@@ -432,7 +432,7 @@ with tempfile.TemporaryDirectory() as td:
     checar("com contagem zero nos detalhes", r.detalhes.get("aplicativos_de_usuario") == 0)
     checar(
         "e o inventario e gravado mesmo sem APK",
-        (_Path(td) / "a" / "apks" / "inventario_apks.txt").is_file(),
+        (_Path(td) / "a" / "apks" / "INVENTARIO_APKS.txt").is_file(),
     )
 
     r = montar(ApksExtractor, ADBConsultaFalhou()).executar(_Path(td) / "b")
