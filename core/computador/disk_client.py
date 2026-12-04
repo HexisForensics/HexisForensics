@@ -90,10 +90,22 @@ class UnidadeDisco:
     # Campo OEM ID lido do primeiro setor, quando foi possivel le-lo.
     oem_id: str = ""
     bloqueio: str = BLOQUEIO_NENHUM
+    # Linux: disco com uma particao montada em `/` — a estacao do examinador.
+    # No Windows a estacao e marcada por letra no servico; aqui fica False.
+    e_estacao_do_sistema: bool = False
 
 
 def rodando_no_windows() -> bool:
     return platform.system() == "Windows"
+
+
+def rodando_no_linux() -> bool:
+    return platform.system() == "Linux"
+
+
+def plataforma_suportada() -> bool:
+    """A perícia de disco roda no Windows (ctypes) e no Linux (lsblk/udev)."""
+    return rodando_no_windows() or rodando_no_linux()
 
 
 def usuario_e_administrador() -> bool:
@@ -268,6 +280,9 @@ def listar_unidades(apenas_removiveis: bool = False) -> List[UnidadeDisco]:
     `apenas_removiveis=True` filtra só unidades removíveis (USB/externo) —
     útil para não listar o próprio disco C:\\ do examinador por engano.
     """
+    if rodando_no_linux():
+        from . import disk_client_linux
+        return disk_client_linux.listar_unidades(apenas_removiveis=apenas_removiveis)
     if not rodando_no_windows():
         return []
 
@@ -457,6 +472,10 @@ def identificar_midia(letra: str) -> IdentidadeMidia:
     que basta para a consulta e dispensa privilégio de Administrador. Nada
     é lido do conteúdo e nada é gravado.
     """
+    if rodando_no_linux():
+        from . import disk_client_linux
+        return disk_client_linux.identificar_midia(letra)
+
     identidade = IdentidadeMidia()
     if not rodando_no_windows() or not letra:
         return identidade

@@ -41,7 +41,7 @@ class ComputadorDevice:
         pendrive pode ter sido removido nesse meio tempo.
         """
         from core.idioma import traduzir
-        if not disk_client.rodando_no_windows():
+        if not disk_client.plataforma_suportada():
             return StatusUnidade(False, None, traduzir("dev_comp_so_windows"))
 
         for unidade in self.listar_unidades(apenas_removiveis=apenas_removiveis):

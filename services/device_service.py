@@ -214,7 +214,8 @@ class DeviceService:
             bytes_livres=unidade.bytes_livres,
             bytes_total=unidade.bytes_total,
             e_estacao_do_examinador=(
-                bool(unidade.letra) and unidade.letra.upper() == _letra_da_estacao()
+                unidade.e_estacao_do_sistema
+                or (bool(unidade.letra) and unidade.letra.upper() == _letra_da_estacao())
             ),
             bloqueio=unidade.bloqueio,
             explicacao_bloqueio=descrever_bloqueio(unidade),
