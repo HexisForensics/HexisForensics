@@ -617,6 +617,8 @@
   "cf_item": "<b>[{clausula}]</b> {pergunta}",
   "cf_sim": "Sí",
   "cf_nao": "No",
+  "dlg_sim": "Sí",
+  "dlg_nao": "No",
   "cf_nao_aplica": "No aplica",
   "cf_ph_especificar": "Especificar…",
   "cf_ph_observacao": "Observación (opcional)",

@@ -48,6 +48,7 @@ from services.hash_service import (
 )
 from services.idioma import traduzir
 from .ajuste_de_tela import caber_na_tela
+from .dialogos import confirmar
 
 
 class HashDialog(QDialog):
@@ -199,14 +200,10 @@ class HashDialog(QDialog):
         if item is None:
             return
 
-        if item.selada:
-            resposta = QMessageBox.question(
-                self,
-                traduzir("hd_selada_titulo"),
-                traduzir("hd_selada_corpo"),
-            )
-            if resposta != QMessageBox.Yes:
-                return
+        if item.selada and not confirmar(
+            self, traduzir("hd_selada_titulo"), traduzir("hd_selada_corpo")
+        ):
+            return
 
         self._preparar()
         self._servico = HashService(item.caminho)

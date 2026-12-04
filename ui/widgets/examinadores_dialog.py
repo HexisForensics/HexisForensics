@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 from services import perfil_service, sessao_service
 from services.idioma import traduzir
 from .ajuste_de_tela import caber_na_tela
+from .dialogos import confirmar
 
 
 class _SenhaDialog(QDialog):
@@ -275,13 +276,12 @@ class ExaminadoresDialog(QDialog):
         if not nome:
             return
         proprio = self._e_eu(nome)
-        if QMessageBox.question(
+        if not confirmar(
             self, traduzir("ex_btn_excluir"),
             (traduzir("ex_excluir_proprio") if proprio
              else traduzir("ex_excluir_outro", nome=nome))
             + traduzir("ex_excluir_rodape"),
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
-        ) != QMessageBox.Yes:
+        ):
             return
         senha = ""
         if proprio:
@@ -304,10 +304,10 @@ class ExaminadoresDialog(QDialog):
         self._carregar()
 
     def _novo_codigo(self) -> None:
-        if QMessageBox.question(
+        if not confirmar(
             self, traduzir("ex_novo_codigo_titulo"),
             traduzir("ex_novo_codigo_corpo"),
-        ) != QMessageBox.Yes:
+        ):
             return
         codigo = sessao_service.novo_codigo_de_recuperacao()
         QMessageBox.information(

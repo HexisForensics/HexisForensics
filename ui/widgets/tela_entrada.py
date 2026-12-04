@@ -51,6 +51,7 @@ from services.idioma import (
 from .termos_dialog import TermosDialog
 from .vitrine_entrada import VitrineAnimada
 from .ajuste_de_tela import caber_na_tela
+from .dialogos import confirmar
 
 ENTRAR, NOVO, RECUPERAR, CODIGO, ADMIN = range(5)
 
@@ -698,14 +699,12 @@ class TelaEntrada(QDialog):
         # Alerta de PERMANÊNCIA, no próprio idioma escolhido: o idioma do selado
         # de cada caso é definitivo. Trocar a tela é livre; é na CRIAÇÃO do caso
         # que o idioma é carimbado e o selado passa a não se retraduzir.
-        resposta = QMessageBox.question(
+        if confirmar(
             self,
             traduzir("te_idioma_alerta_titulo", cod),
             traduzir("te_idioma_alerta_texto", cod, lingua=nome_do_idioma(cod)),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.Yes,
-        )
-        if resposta == QMessageBox.StandardButton.Yes:
+            padrao_afirmativo=True,
+        ):
             definir_e_salvar(cod)
             self.done(REABRIR)
         else:

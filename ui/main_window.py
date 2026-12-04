@@ -46,6 +46,7 @@ from .widgets.examinadores_dialog import ExaminadoresDialog
 from .widgets.exame_sem_extracao_dialog import ExameSemExtracaoDialog
 from .widgets.tela_entrada import TelaEntrada, abrir_entrada
 from .widgets.termos_dialog import TermosDialog
+from .widgets.dialogos import confirmar
 from .widgets.device_panel import DevicePanel
 from .widgets.disk_panel import DiskPanel
 from .widgets.extraction_panel import ExtractionPanel
@@ -725,11 +726,10 @@ class MainWindow(QMainWindow):
                         traduzir("mw_bloqueio_extracao"),
                     )
                     continue
-                if QMessageBox.question(
+                if confirmar(
                     None, traduzir("mw_sair_titulo"),
                     traduzir("mw_sair_pergunta", marca=self.marca.nome_exibicao),
-                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
-                ) == QMessageBox.Yes:
+                ):
                     self._sair_sem_perguntar = True
                     self.close()
                     return
@@ -754,12 +754,10 @@ class MainWindow(QMainWindow):
             evento.ignore()
             return
         if not self._sair_sem_perguntar:
-            resposta = QMessageBox.question(
+            if not confirmar(
                 self, traduzir("mw_sair_titulo"),
                 traduzir("mw_sair_pergunta", marca=self.marca.nome_exibicao),
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
-            )
-            if resposta != QMessageBox.Yes:
+            ):
                 evento.ignore()
                 return
         evento.accept()

@@ -81,21 +81,24 @@ with tempfile.TemporaryDirectory() as td:
                dlg.combo_idioma.itemData(dlg.combo_idioma.currentIndex()) == "pt")
 
         # [3] Alerta de permanência: trocar o idioma pede confirmação.
-        from PySide6.QtWidgets import QMessageBox  # noqa: E402
-        orig = QMessageBox.question
+        # A confirmação passa pelo helper `confirmar` (botões traduzidos), não
+        # mais pelo `QMessageBox.question` padrão do Qt — então é ele que o
+        # teste intercepta, no nome em que `tela_entrada` o importou.
+        import ui.widgets.tela_entrada as te  # noqa: E402
+        orig = te.confirmar
         try:
             definir_idioma("pt")
-            QMessageBox.question = lambda *a, **k: QMessageBox.StandardButton.No
+            te.confirmar = lambda *a, **k: False
             dlg._trocar_idioma(1)  # tenta en, mas RECUSA o alerta
             checar("recusar o alerta mantém o idioma ativo", idioma_ativo() == "pt")
             checar("recusar devolve o seletor ao idioma atual",
                    dlg.combo_idioma.itemData(dlg.combo_idioma.currentIndex()) == "pt")
 
-            QMessageBox.question = lambda *a, **k: QMessageBox.StandardButton.Yes
+            te.confirmar = lambda *a, **k: True
             dlg._trocar_idioma(1)  # tenta en e ACEITA
             checar("aceitar o alerta troca o idioma", idioma_ativo() == "en")
         finally:
-            QMessageBox.question = orig
+            te.confirmar = orig
             definir_idioma("pt")
     finally:
         perfil_service.usar_perfil_em(None)

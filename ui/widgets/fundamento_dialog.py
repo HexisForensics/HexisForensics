@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
 from services.case_service import opcoes_tipo_documento
 from services.idioma import traduzir
 from .ajuste_de_tela import caber_na_tela
+from .dialogos import confirmar
 
 
 class AutorizacaoDialog(QDialog):
@@ -186,14 +187,11 @@ class AutorizacaoDialog(QDialog):
         que anexou quando não anexou.
         """
         if not self._pendentes and not self._documentos_do_caso:
-            resposta = QMessageBox.question(
+            if not confirmar(
                 self,
                 traduzir("fd_sem_doc_titulo"),
                 traduzir("fd_sem_doc_corpo"),
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
-            )
-            if resposta != QMessageBox.Yes:
+            ):
                 return
         self.accept()
 

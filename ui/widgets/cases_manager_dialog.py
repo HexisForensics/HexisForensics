@@ -41,6 +41,7 @@ from .relacre_dialog import RelacreDialog
 from .material_widget import MaterialWidget
 from .visualizador_pdf import abrir_pdf
 from .device_info_dialog import DeviceInfoDialog
+from .dialogos import confirmar
 from .fundamento_dialog import AutorizacaoDialog
 from .caderno_form_dialog import LAUDO, CadernoFormDialog
 from PySide6.QtWidgets import QInputDialog, QLineEdit
@@ -382,12 +383,11 @@ class CasesManagerDialog(QDialog):
 
         # Quem subscreve é o examinador da sessão, confirmado a cada laudo:
         # pode não ser quem fez a extração, e o laudo mostra os dois.
-        resposta = QMessageBox.question(
+        if not confirmar(
             self, traduzir("gc_examinador_subscreve_titulo"),
             traduzir("gc_examinador_subscreve_corpo", nome=sessao_service.nome()),
-            QMessageBox.Ok | QMessageBox.Cancel, QMessageBox.Ok,
-        )
-        if resposta != QMessageBox.Ok:
+            padrao_afirmativo=True,
+        ):
             return
 
         dados_caso = self._obter_dados_atuais()
@@ -788,12 +788,9 @@ class CasesManagerDialog(QDialog):
                 QMessageBox.critical(self, traduzir("gc_erro"), traduzir("gc_nao_salvar", erro=erro))
                 return False
 
-        resposta = QMessageBox.question(
-            self,
-            traduzir("gc_selada_titulo"),
-            traduzir("gc_selada_corpo"),
-        )
-        if resposta != QMessageBox.Yes:
+        if not confirmar(
+            self, traduzir("gc_selada_titulo"), traduzir("gc_selada_corpo")
+        ):
             return False
 
         return self._registrar_complemento(pasta_aquisicao.parent, titulo, conteudo)
