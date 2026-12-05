@@ -14,7 +14,7 @@ from __future__ import annotations
 import platform
 import sys
 
-VERSAO = "1.0.0"
+VERSAO = "1.1.0"
 NOME_FERRAMENTA = "HexisForensics"
 
 

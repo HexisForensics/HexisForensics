@@ -541,7 +541,7 @@ def conteudo() -> list:
           passos([
               "En la carpeta donde está el instalador, haga clic derecho en un espacio vacío y "
               "elija <b>Abrir en la Terminal</b>.",
-              "Escriba <b>Get-FileHash .\\HexisForensics-Setup-1.0.0.exe</b> y pulse Enter.",
+              "Escriba <b>Get-FileHash .\\HexisForensics-Setup-1.1.0.exe</b> y pulse Enter.",
               "Compare el valor de la columna <b>Hash</b> con el publicado. Un solo carácter "
               "diferente significa un archivo diferente: no lo instale.",
           ]),
@@ -582,7 +582,7 @@ def conteudo() -> list:
               "etiquetada.",
               "<b>Verifique el hash del ZIP</b>, como en el instalador: en la carpeta del "
               "archivo, <b>Abrir en la Terminal</b> y "
-              "<b>Get-FileHash .\\HexisForensics-1.0.0-fonte.zip</b>. El valor tiene que ser "
+              "<b>Get-FileHash .\\HexisForensics-1.1.0-fonte.zip</b>. El valor tiene que ser "
               "idéntico al publicado en la Release.",
               "Extraiga la carpeta. Ábrala, haga clic derecho en un espacio vacío y elija "
               "<b>Abrir en la Terminal</b>.",

@@ -541,7 +541,7 @@ def conteudo() -> list:
           passos([
               "In the folder where the installer is, right-click an empty space and choose "
               "<b>Open in Terminal</b>.",
-              "Type <b>Get-FileHash .\\HexisForensics-Setup-1.0.0.exe</b> and press Enter.",
+              "Type <b>Get-FileHash .\\HexisForensics-Setup-1.1.0.exe</b> and press Enter.",
               "Compare the value in the <b>Hash</b> column with the published one. A single "
               "different character means a different file: do not install.",
           ]),
@@ -581,7 +581,7 @@ def conteudo() -> list:
               "version, with no tagged release.",
               "<b>Verify the ZIP's hash</b>, as with the installer: in the file's folder, "
               "<b>Open in Terminal</b> and "
-              "<b>Get-FileHash .\\HexisForensics-1.0.0-fonte.zip</b>. The value must be "
+              "<b>Get-FileHash .\\HexisForensics-1.1.0-fonte.zip</b>. The value must be "
               "identical to the one published in the Release.",
               "Extract the folder. Open it, right-click an empty space and choose <b>Open in "
               "Terminal</b>.",

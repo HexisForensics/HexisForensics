@@ -133,5 +133,9 @@ A versão de cada documento acompanha a da ferramenta (`core/versao.py`).
   `gh release upload ... --clobber`; os 6 guias permanecem como em 15/11. O
   instalador foi reconstruído (PT/ES/EN) e o ZIP de código-fonte refeito, ambos
   republicados.
+- **04/12/2026 — Release `v1.1`.** Versão subida para `1.1.0` (lastreada pelo
+  iPhone/iOS 27 e pela 1ª aquisição Linux no Kali). Publicados o **AppImage Linux**,
+  o instalador Windows `1.1.0` e o ZIP de fonte `1.1.0`, mais os PDFs regerados com a
+  seção "Linux: o AppImage". A `v1.1` passa a ser a `releases/latest`.
 - **Relatório de Validação:** criado `docs/VALIDACAO.md` (Mundo C), 18 módulos no
   formato ISO/IEC 27041, linkado nos READMEs.
