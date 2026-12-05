@@ -525,7 +525,8 @@ def conteudo() -> list:
                   "se olvida la contraseña.")
     h += [secao("Requisitos"),
           itens([
-              "Computadora con <b>Windows 10 u 11</b>.",
+              "Computadora con <b>Windows 10 u 11</b>, o <b>Linux</b> de 64 bits "
+              "(probado en Kali) — vea la sección “Linux: el AppImage”.",
               "<b>Cable USB de datos</b> (algunos cables solo cargan y no sirven).",
               "Para <b>iPhone</b>: la aplicación <b>Dispositivos Apple</b> (Microsoft Store) o "
               "iTunes, que instalan el servicio de comunicación con el dispositivo.",
@@ -597,6 +598,25 @@ def conteudo() -> list:
                 "<b>adb.exe</b> ya viene en el ZIP, así que la extracción de Android funciona "
                 "sin paso extra; para el iPhone, sigue valiendo la aplicación Dispositivos "
                 "Apple (Requisitos)."),
+          secao("Linux: el AppImage"),
+          p("En Linux la herramienta se distribuye como <b>AppImage</b> — un único archivo "
+            "ejecutable que trae Python y Qt incorporados, sin instalar nada en el sistema. Fue "
+            "probada en <b>Kali Linux</b> y funciona en distribuciones de 64 bits basadas en Debian."),
+          passos([
+              "Descargue el <b>Hexis_Forensics-x86_64.AppImage</b> en la página de versiones "
+              "(Releases): <b>github.com/HexisForensics/HexisForensics/releases</b>.",
+              "<b>Verifique el hash SHA-256</b>, como en Windows: en la terminal, dentro de la "
+              "carpeta del archivo, escriba <b>sha256sum Hexis_Forensics-x86_64.AppImage</b>. El "
+              "valor debe ser idéntico al del archivo <b>.sha256</b> publicado al lado.",
+              "Dé permiso de ejecución: <b>chmod +x Hexis_Forensics-x86_64.AppImage</b>.",
+              "Ábralo con doble clic en el gestor de archivos, o desde la terminal: "
+              "<b>./Hexis_Forensics-x86_64.AppImage</b>.",
+          ]),
+          caixa("nota", "La <b>imagen del disco</b> en Linux lee el dispositivo completo (bit a "
+                "bit) y por eso exige privilegio de <b>root</b>: para usarla, abra la herramienta "
+                "con <b>sudo ./Hexis_Forensics-x86_64.AppImage</b>. Los demás módulos de "
+                "computadora — copia lógica e índice de archivos — no exigen root. Los casos "
+                "quedan en <b>HexisForensics-Casos</b>, en su carpeta personal (home), fuera del paquete."),
           secao("Primer acceso: su perfil de examinador"),
           p("La herramienta abre en la <b>pantalla de entrada</b>. Cada examinador tiene perfil "
             "y contraseña propios: es eso lo que identifica quién hizo cada extracción y quién "

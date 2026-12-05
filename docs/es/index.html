@@ -97,9 +97,10 @@
     <h1>Extracción y preservación de evidencia digital</h1>
     <p class="lead">Herramienta <b>gratuita y de código abierto</b> para la adquisición de rutina
        en Android, iPhone y medios de almacenamiento — con cadena de custodia, sellado por hash e informe pericial.</p>
-    <p class="norma">Orientada por la norma ISO/IEC 27037 · Windows 10 y 11</p>
+    <p class="norma">Orientada por la norma ISO/IEC 27037 · Windows 10 y 11 · Linux (Kali / Debian)</p>
     <div class="cta">
       <a class="btn btn-primary" href="https://github.com/HexisForensics/HexisForensics/releases/latest">⬇ Descargar para Windows</a>
+      <a class="btn btn-primary" href="https://github.com/HexisForensics/HexisForensics/releases/latest">⬇ Descargar para Linux (AppImage)</a>
       <a class="btn btn-ghost" href="https://github.com/HexisForensics/HexisForensics">Ver el código en GitHub</a>
     </div>
     <div class="free">● Sin costo de licencia · sin cuenta · sin registro para descargar</div>
@@ -154,11 +155,11 @@
 <section class="docs">
   <div class="wrap">
     <h2>Empezar</h2>
-    <p class="sub">Descargue el instalador para Windows. Si su computadora bloquea instaladores sin
-       firma, la herramienta también se ejecuta directamente desde el código fuente.</p>
+    <p class="sub">Descargue el instalador para Windows o el AppImage para Linux. Si su computadora
+       bloquea instaladores sin firma, la herramienta también se ejecuta directamente desde el código fuente.</p>
     <div class="grid">
       <div class="card">
-        <h3>Instalador (recomendado)</h3>
+        <h3>Windows (instalador)</h3>
         <div class="steps">
           <div class="step"><span class="n"></span><p>Descargue el instalador en la
              <a href="https://github.com/HexisForensics/HexisForensics/releases/latest">página de versiones</a>.</p></div>
@@ -174,6 +175,21 @@
           <code style="display:block;padding:8px 10px;word-break:break-all">48c4138700d0a6f2adf6523f60d55bc89b11ca982f26061f087e5b42c3e95b7f</code>
           <p style="margin:10px 0 0;color:#44576a;font-size:.92rem">Si difiere un solo carácter, <b>no ejecute</b> el archivo. El mismo valor está en el <code>.sha256</code> junto al instalador.</p>
         </div>
+      </div>
+      <div class="card">
+        <h3>Linux (AppImage)</h3>
+        <div class="steps">
+          <div class="step"><span class="n"></span><p>Descargue el <code>Hexis_Forensics-x86_64.AppImage</code> en la
+             <a href="https://github.com/HexisForensics/HexisForensics/releases/latest">página de versiones</a>.</p></div>
+          <div class="step"><span class="n"></span><p>Verifique el SHA-256 con <code>sha256sum</code> — el valor
+             está en el <code>.sha256</code> junto al archivo.</p></div>
+          <div class="step"><span class="n"></span><p>Dé permiso de ejecución y ábralo:
+             <code>chmod +x Hexis_Forensics-x86_64.AppImage</code>.</p></div>
+          <div class="step"><span class="n"></span><p>Para la <b>imagen del disco</b> (lectura del dispositivo
+             completo), ejecute con <code>sudo</code>.</p></div>
+        </div>
+        <p style="margin-top:14px;color:#44576a;font-size:.92rem">Probado en <b>Kali Linux</b>; funciona en
+           distribuciones de 64 bits basadas en Debian sin instalar Python ni Qt por separado.</p>
       </div>
       <div class="card">
         <h3>Documentación</h3>

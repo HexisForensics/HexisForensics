@@ -109,9 +109,9 @@ checar("barramento USB dispara o aviso de dock/adaptador", "adaptador" in texto)
 checar("a posição na estação é o /dev", "/dev/sdb" in texto)
 
 print("\n[7] Robustez: saída vazia/ruído não derruba nada")
-checar("lsblk vazio → lista vazia", dcl.interpretar_lsblk("") == [])
-checar("lsblk lixo → lista vazia", dcl.interpretar_lsblk("não é json") == [])
-checar("udev vazio → identidade vazia", dcl.identidade_de_props(dcl.interpretar_udevadm("")).vazia)
+checar("lsblk vazio -> lista vazia", dcl.interpretar_lsblk("") == [])
+checar("lsblk lixo -> lista vazia", dcl.interpretar_lsblk("não é json") == [])
+checar("udev vazio -> identidade vazia", dcl.identidade_de_props(dcl.interpretar_udevadm("")).vazia)
 
 print("\n" + ("TODOS OS TESTES PASSARAM" if not falhas else f"{len(falhas)} FALHA(S): {falhas}"))
 sys.exit(1 if falhas else 0)

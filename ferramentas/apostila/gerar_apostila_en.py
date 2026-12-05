@@ -525,7 +525,8 @@ def conteudo() -> list:
                   "forget the password.")
     h += [secao("Requirements"),
           itens([
-              "A computer with <b>Windows 10 or 11</b>.",
+              "A computer with <b>Windows 10 or 11</b>, or 64-bit <b>Linux</b> "
+              "(tested on Kali) — see the “Linux: the AppImage” section.",
               "A <b>USB data cable</b> (some cables only charge and will not work).",
               "For <b>iPhone</b>: the <b>Apple Devices</b> app (Microsoft Store) or iTunes, "
               "which install the service that communicates with the device.",
@@ -595,6 +596,25 @@ def conteudo() -> list:
                 "never reaches the acquisitions. The <b>adb.exe</b> already comes in the ZIP, so "
                 "Android extraction works with no extra step; for the iPhone, the Apple Devices "
                 "app still applies (Requirements)."),
+          secao("Linux: the AppImage"),
+          p("On Linux the tool ships as an <b>AppImage</b> — a single executable file that bundles "
+            "Python and Qt, installing nothing on the system. It was tested on <b>Kali Linux</b> "
+            "and runs on 64-bit Debian-based distributions."),
+          passos([
+              "Download <b>Hexis_Forensics-x86_64.AppImage</b> from the releases page: "
+              "<b>github.com/HexisForensics/HexisForensics/releases</b>.",
+              "<b>Verify the SHA-256 hash</b>, as on Windows: in a terminal, inside the file's "
+              "folder, type <b>sha256sum Hexis_Forensics-x86_64.AppImage</b>. The value must be "
+              "identical to the one in the <b>.sha256</b> file published next to it.",
+              "Make it executable: <b>chmod +x Hexis_Forensics-x86_64.AppImage</b>.",
+              "Open it by double-clicking in the file manager, or from the terminal: "
+              "<b>./Hexis_Forensics-x86_64.AppImage</b>.",
+          ]),
+          caixa("nota", "The <b>disk image</b> on Linux reads the whole device (bit for bit) and "
+                "therefore requires <b>root</b> privilege: to use it, open the tool with "
+                "<b>sudo ./Hexis_Forensics-x86_64.AppImage</b>. The other computer modules — "
+                "logical copy and file index — do not require root. Cases are kept in "
+                "<b>HexisForensics-Casos</b>, in your home folder, outside the package."),
           secao("First access: your examiner profile"),
           p("The tool opens on the <b>entry screen</b>. Each examiner has their own profile and "
             "password: that is what identifies who performed each extraction and who signs each "

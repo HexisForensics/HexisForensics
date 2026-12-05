@@ -39,6 +39,7 @@ só pelo caminho ADB não-interativo, e não por todos os módulos.
 | Mídia | Sistema | Quando | O que foi verificado |
 |---|---|---|---|
 | Pendrive USB | Windows 11 | validação v1.0 | Cópia lógica, artefatos do Windows e imagem do volume, com bloqueador de escrita |
+| Pendrive USB (Flash_Disk, 3,64 GiB) | Kali Linux (notebook) | 04/12/2026 | **Primeira aquisição em Linux.** Imagem física **bit-a-bit do disco inteiro** (`/dev/sdb`, root) pelo novo módulo `computador_imagem_disco`, feita **pela interface gráfica** no Kali. Imagem de **exatamente 3.911.188.480 bytes**; SHA-256 conferido por **recálculo** e por `sha256sum -c` (ÍNTEGRO), e a **conferência oficial do caso** saiu **ÍNTEGRO** (16 arquivos, 0 alterados/ausentes/excedentes). Este primeiro Linux **revelou e corrigiu um defeito da camada gráfica**: sob root, abrir qualquer seletor de arquivo derrubava o processo dentro da GTK (`Fatal Python error: Aborted`); a correção força o tema `generic` do Qt (`blindar_tema_linux`) e foi **comprovada na própria aquisição** (foto da peça anexada e caso selado). Enumeração e identidade de disco funcionam **sem root**; a imagem exige root (módulo de seleção expressa). |
 
 ## Limitações conhecidas
 
