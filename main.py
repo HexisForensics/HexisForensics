@@ -16,9 +16,40 @@ Requisitos: ver requirements.txt (principalmente PySide6).
 
 from __future__ import annotations
 
+import os
 import sys
 
 from PySide6.QtWidgets import QApplication
+
+
+def blindar_tema_linux() -> None:
+    """
+    No Linux, impede o Qt de carregar o tema de plataforma GTK3.
+
+    Relato de campo (Kali, sob sudo): abrir qualquer seletor de arquivo
+    derrubava o processo inteiro com `Fatal Python error: Aborted` dentro de
+    `libgtk-3.so`. O `QGtk3Theme` do Qt chama a GTK para ícones e diálogos; a
+    GTK, sem DBus de sessão nem portal — ausentes para o root —, **aborta** em
+    vez de degradar. E não basta pedir o diálogo próprio do Qt
+    (`DontUseNativeDialog`): o tema é consultado mesmo assim.
+
+    Forçando o tema `generic` (QGenericUnixTheme, que não toca GTK nem DBus) o
+    Qt usa os próprios diálogos e estilo. A suíte já aplica o próprio tema
+    visual (`ui.style.aplicar_tema`), então nada se perde na aparência.
+    Precisa rodar ANTES de `QApplication`, que é quando o tema é carregado.
+
+    **Sob root** força sempre — é exatamente o caso da imagem de disco, e com
+    o ambiente do root a auto-detecção do Qt caiu no `gtk3` (medido no Kali).
+    Fora de root, só se sobrepõe quando o tema resolveria para GTK (não
+    definido, ou gtk2/gtk3), respeitando uma escolha explícita do examinador
+    (qt5ct, kde), que no uso comum não quebra.
+    """
+    if not sys.platform.startswith("linux"):
+        return
+    e_root = hasattr(os, "geteuid") and os.geteuid() == 0
+    atual = os.environ.get("QT_QPA_PLATFORMTHEME", "").strip().lower()
+    if e_root or atual in ("", "gtk2", "gtk3"):
+        os.environ["QT_QPA_PLATFORMTHEME"] = "generic"
 
 from core.idioma import aplicar_idioma_salvo
 from services import registro_de_erros
@@ -98,6 +129,7 @@ def main() -> int:
     except (AttributeError, OSError):
         pass
 
+    blindar_tema_linux()
     app = QApplication(sys.argv)
     registro_de_erros.instalar(avisar=_avisar_erro)
     # O programa termina quando a janela principal FECHA, e não quando a
