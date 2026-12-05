@@ -90,6 +90,10 @@ cp "$REPO/assets/marca/icone.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/
 
 # AppRun: lança o app com o Python embutido. printf (não heredoc) para o
 # escape dos $ ficar explícito e sem surpresa.
+# O AppDir do python-appimage traz um AppRun que é SYMLINK para
+# usr/bin/python3.12; sem apagar antes, o `>` escreve ATRAVÉS do link (no
+# alvo errado) e o AppRun continua apontando para o lugar errado.
+rm -f "$APPDIR/AppRun"
 {
   printf '%s\n' '#!/bin/bash'
   printf '%s\n' 'HERE="$(dirname "$(readlink -f "${0}")")"'
@@ -104,10 +108,12 @@ chmod +x "$APPDIR/AppRun"
 echo "[7/7] Empacotando o AppImage..."
 ALVO="$SAIDA/Hexis_Forensics-${ARCH}.AppImage"
 rm -f "$ALVO"
-if ! ARCH="$ARCH" ./appimagetool --no-appstream "$APPDIR" "$ALVO" 2>appimagetool.log; then
-    echo "      (FUSE direto falhou; tentando --appimage-extract-and-run)"
-    ARCH="$ARCH" ./appimagetool --appimage-extract-and-run --no-appstream "$APPDIR" "$ALVO"
-fi
+# O Python relocável extrai pastas em modo 0700; o appimagetool recusa
+# empacotar (o AppImage roda com outro usuário e daria "Permission denied").
+chmod -R a+rX "$APPDIR"
+# --appimage-extract-and-run: o appimagetool é ele mesmo um AppImage e o
+# Kali pode não ter FUSE2; assim ele roda sem montar via FUSE.
+ARCH="$ARCH" ./appimagetool --appimage-extract-and-run --no-appstream "$APPDIR" "$ALVO"
 
 echo
 echo "PRONTO: $ALVO"
