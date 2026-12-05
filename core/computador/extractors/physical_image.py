@@ -1,53 +1,37 @@
 """
-Imagem bit-a-bit do volume selecionado: lê o dispositivo bruto pela API do
-Windows (`CreateFileW`/`ReadFile`, via `ctypes` — sem dependência externa,
-no mesmo espírito de `disk_client.py`) e grava o conteúdo, byte a byte, em
-um arquivo `.img`.
+Imagem bit-a-bit do alvo selecionado, com SHA-256 calculado durante a
+aquisição e conferência de completude ao final.
 
-É a contraparte da Extração Física do Android, e foi revisada contra os
-mesmos três pontos que lá comprometiam a validade pericial do resultado —
-todos presentes aqui, e dois deles capazes de apresentar como boa uma
-evidência que não existe:
+Há duas plataformas, e cada uma lê o dispositivo de um jeito — mas a
+DOUTRINA é uma só, e mora na base `_ImagemBitABit`:
 
-1. **Falha de abertura passava por sucesso.** `CreateFileW` devolve
-   `INVALID_HANDLE_VALUE` quando não consegue abrir o volume (unidade
-   retirada depois da checagem, volume em uso exclusivo, disco
-   criptografado bloqueado). A comparação era feita contra
-   `ctypes.c_void_p(-1).value` — `18446744073709551615` —, mas sem
-   `restype` declarado o `ctypes` devolve o handle num `c_long`, isto é,
-   `-1`. Os dois valores nunca são iguais, então o erro jamais era
-   detectado: o código seguia, o `ReadFile` falhava no primeiro bloco, o
-   laço quebrava com zero byte gravado e o módulo retornava **sucesso**
-   com "Imagem física gerada (0.00 MB)". Agora os tipos de retorno e de
-   argumento são declarados, e a checagem passa a ser capaz de detectar
-   o erro que ela sempre disse checar.
+1. **Falha de abertura nunca passa por sucesso.** No Windows isso exigiu
+   declarar os tipos de retorno do `ctypes` (ver abaixo); no Linux, abrir
+   `/dev/sdX` sem root levanta `PermissionError`. Nos dois casos a abertura
+   que falha encerra com falha explícita, não com "imagem de 0 byte".
+2. **Erro de leitura é distinto de fim do dispositivo.** Setor defeituoso,
+   falha de I/O ou mídia retirada no meio encerram com falha; só leitura
+   bem-sucedida de zero byte é fim. Imagem truncada por erro nunca sai como
+   completa.
+3. **Hash no momento da aquisição** (`EscritorComHash`), gravado antes de
+   qualquer conclusão, e total conferido contra o tamanho real do alvo.
+   Excesso só pode vir de bytes que não são do alvo — por isso é sempre
+   fatal, como na extração física do Android.
 
-2. **Erro de leitura era indistinguível de fim do volume.** O laço saía
-   com `if not sucesso or bytes_lidos.value == 0`, misturando as duas
-   coisas. Um setor defeituoso, uma falha de I/O ou um pendrive retirado
-   no meio da cópia encerravam a leitura, e a imagem truncada era
-   entregue como completa. `ReadFile` retornando falso é **erro**, e
-   agora encerra a aquisição com falha explícita; só `sucesso` com zero
-   byte lido é fim de volume.
+A contraparte Windows (`ImagemFisicaExtractor`, aqui) lê o **volume** da
+letra selecionada pela API do Windows (`CreateFileW`/`ReadFile` via
+`ctypes`). A contraparte Linux (`ImagemDiscoExtractor`, em
+`physical_image_linux.py`) lê o **disco inteiro** (`/dev/sdX`) — por isso
+têm limitações declaradas diferentes: no Windows a imagem não contém a
+tabela de partição nem as demais partições; no Linux, contém.
 
-3. **Nenhuma conferência de completude, e nenhum hash na aquisição.** O
-   total lido não era comparado com nada, e o arquivo era gravado com
-   `open(..., "wb")` puro, deixando o hash para uma releitura posterior.
-   Agora o SHA-256 é calculado sobre os bytes no momento em que chegam
-   (`EscritorComHash`), gravado em `<imagem>.sha256` antes de qualquer
-   conclusão, e o total é conferido contra o tamanho real do volume.
-
-O tamanho de referência vem de `IOCTL_DISK_GET_LENGTH_INFO`, e não do
-`bytes_total` que a listagem de unidades já traz. A distinção importa: o
-`bytes_total` vem de `GetDiskFreeSpaceExW` e é o espaço do **sistema de
-arquivos**, sempre menor que o volume bruto. Usá-lo como referência faria
-toda imagem correta parecer maior que o esperado — e, pela regra herdada
-do Android, excesso é falha. A conferência acusaria justamente as
-aquisições íntegras.
-
-Ler o volume bruto exige acesso de baixo nível ao dispositivo, e por isso
-este é o único dos quatro módulos de Computador que pede Administrador —
-checado em `disponivel()`, para não descobrir depois de horas de cópia.
+O defeito histórico do Windows, preservado em comentário porque um teste o
+tranca (`tests/test_computador_conclusoes.py`): `CreateFileW` devolve
+`INVALID_HANDLE_VALUE` ao falhar, mas sem `restype` declarado o `ctypes`
+devolvia o handle num `c_long` (-1), nunca igual ao sentinela
+(`18446744073709551615`). A checagem jamais disparava, o `ReadFile` falhava
+no primeiro bloco, e o módulo retornava **sucesso** com "0.00 MB". Os tipos
+agora são declarados em `disk_client.kernel32_tipado()`.
 """
 
 from __future__ import annotations
@@ -83,13 +67,164 @@ TAMANHO_BLOCO = 1024 * 1024  # 1 MiB por leitura
 # tamanho declarado da partição no Android — a referência de completude.
 IOCTL_DISK_GET_LENGTH_INFO = 0x0007405C
 
-MARGEM_TOLERANCIA = 0.99  # imagem aceitável a partir de 99% do comprimento do volume
+MARGEM_TOLERANCIA = 0.99  # imagem aceitável a partir de 99% do comprimento do alvo
 
 BLOCOS_ENTRE_AVISOS = 200
 
 
+class _ImagemBitABit(ComputadorExtractor):
+    """
+    Base comum às imagens bit-a-bit de Windows e Linux. Não se registra:
+    carrega só a doutrina compartilhada (conferência de completude, hash
+    gravado antes de concluir, montagem do resultado). Cada plataforma
+    concreta lê o dispositivo e aponta as mensagens pela tabela `_MSG`.
+    """
+
+    requer_privilegio_root = True
+    perfil_minimo = Perfil.DES
+
+    # Tabela de chaves de i18n por plataforma: o algoritmo é um só, o
+    # SUBSTANTIVO ("volume" no Windows, "disco" no Linux) e a origem do
+    # código de erro ("erro do Windows" x "erro do sistema") mudam com a
+    # plataforma, e seria desonesto o Linux dizer "volume"/"erro do Windows".
+    _MSG: dict = {}
+
+    def _finalizar_imagem(
+        self,
+        caminho_imagem: Path,
+        bytes_gravados: int,
+        hash_imagem: str,
+        tamanho_alvo: Optional[int],
+        erro_leitura: Optional[int],
+        alvo_bruto: str,
+    ) -> ResultadoExtracao:
+        """
+        Encerra a aquisição a partir do que foi lido: grava o hash avulso
+        ANTES de qualquer conclusão, distingue erro de leitura, cancelamento
+        e completude, e devolve o `ResultadoExtracao`. É o mesmo desfecho
+        para as duas plataformas — a regra de completude não pode divergir
+        entre elas.
+        """
+        caminho_hash = gravar_hash_avulso(caminho_imagem, hash_imagem)
+        self.log(self._t(self._MSG["sha"], hash=hash_imagem))
+        self.log(self._t("lg_px_hash_gravado", nome=caminho_hash.name))
+
+        if erro_leitura is not None:
+            mensagem = self._t(self._MSG["erro_leitura"],
+                               valor=self._formatar(bytes_gravados), erro=erro_leitura)
+            self.log(self._t("lg_falha", valor=mensagem))
+            return ResultadoExtracao(
+                False, mensagem, caminho_saida=caminho_imagem,
+                detalhes={
+                    "incompleta": True, "erro_so": erro_leitura,
+                    "bytes": bytes_gravados, "esperado": tamanho_alvo, "sha256": hash_imagem,
+                },
+            )
+
+        if self.cancelado:
+            mensagem = self._t("lg_pi_cancelada", valor=self._formatar(bytes_gravados))
+            self.log(self._t("lg_cl_sem_pastas_log", valor=mensagem))
+            return ResultadoExtracao(
+                False, mensagem, caminho_saida=caminho_imagem,
+                detalhes={
+                    "incompleta": True, "cancelada": True,
+                    "bytes": bytes_gravados, "esperado": tamanho_alvo, "sha256": hash_imagem,
+                },
+            )
+
+        completa, ressalva = self._conferir_tamanho(bytes_gravados, tamanho_alvo)
+        self.progresso(100)
+
+        if not completa:
+            self.log(self._t("lg_falha", valor=ressalva))
+            return ResultadoExtracao(
+                False, ressalva, caminho_saida=caminho_imagem,
+                detalhes={
+                    "incompleta": True, "bytes": bytes_gravados,
+                    "esperado": tamanho_alvo, "sha256": hash_imagem,
+                },
+            )
+
+        mensagem = self._t(self._MSG["msg_ok"],
+                           valor=self._formatar(bytes_gravados), hash=hash_imagem)
+        detalhes = {
+            "bytes": bytes_gravados, "esperado": tamanho_alvo,
+            "sha256": hash_imagem, "alvo": alvo_bruto,
+        }
+        if ressalva:
+            mensagem += self._t("lg_px_ress_sep", ressalva=ressalva)
+            self.log(self._t("lg_ressalva", valor=ressalva))
+            detalhes["copia_incompleta"] = ressalva
+
+        self.log(self._t("lg_concluido", valor=self._t(self._MSG["concluido"])))
+        return ResultadoExtracao(True, mensagem, caminho_saida=caminho_imagem, detalhes=detalhes)
+
+    def _conferir_tamanho(self, gravados: int, esperado: Optional[int]) -> Tuple[bool, str]:
+        """
+        Compara o gravado com o tamanho real do alvo. Devolve
+        `(completa, ressalva)`.
+
+        A regra é a mesma da extração física do Android, pela mesma razão.
+        Falta pode vir de arredondamento do dispositivo; **excesso só pode
+        vir de bytes que não são do alvo**, e por isso é sempre fatal.
+        """
+        if gravados == 0:
+            return False, self._t(self._MSG["zero"])
+
+        if not esperado:
+            return True, self._t(self._MSG["tam_nao_obtido"])
+
+        if gravados == esperado:
+            return True, ""
+
+        if gravados > esperado:
+            excedente = gravados - esperado
+            return False, self._t(self._MSG["tam_maior"], gravados=self._formatar(gravados),
+                                   esperado=self._formatar(esperado), excedente=excedente)
+
+        proporcao = gravados / esperado
+        if proporcao >= MARGEM_TOLERANCIA:
+            return True, self._t(self._MSG["tam_margem"], proporcao=f"{proporcao:.2%}")
+
+        return False, self._t(self._MSG["tam_incompleta"], proporcao=f"{proporcao:.2%}",
+                              gravados=self._formatar(gravados), esperado=self._formatar(esperado))
+
+    @staticmethod
+    def _formatar(quantidade_bytes: int) -> str:
+        """Bytes em unidade legível, para o log e para o texto do resultado."""
+        valor = float(quantidade_bytes)
+        if valor < 1024:
+            return f"{int(valor)} B"
+        for unidade in ("KiB", "MiB", "GiB", "TiB"):
+            valor /= 1024
+            if valor < 1024 or unidade == "TiB":
+                return f"{valor:.2f} {unidade}"
+        return f"{valor:.2f} TiB"
+
+
+# Chaves de mensagem do caminho Windows (fala "volume" e "erro do Windows").
+_MSG_WINDOWS = {
+    "abrindo": "lg_pi_abrindo",
+    "nao_abriu": "lg_pi_nao_abriu",
+    "comprimento": "lg_pi_comprimento",
+    "sem_comprimento": "lg_pi_sem_comprimento",
+    "iniciando": "lg_pi_iniciando",
+    "transmitindo": "lg_pi_transmitindo",
+    "progresso": "lg_pi_progresso",
+    "sha": "lg_pi_sha",
+    "erro_leitura": "lg_pi_erro_leitura",
+    "msg_ok": "lg_pi_msg_ok",
+    "concluido": "lg_pi_concluido",
+    "zero": "lg_pi_zero",
+    "tam_nao_obtido": "lg_pi_tam_nao_obtido",
+    "tam_maior": "lg_pi_tam_maior",
+    "tam_margem": "lg_pi_tam_margem",
+    "tam_incompleta": "lg_pi_tam_incompleta",
+}
+
+
 @registrar_extrator
-class ImagemFisicaExtractor(ComputadorExtractor):
+class ImagemFisicaExtractor(_ImagemBitABit):
     id = "computador_imagem_fisica"
     nome_exibicao = "Imagem do Volume (Bit-a-Bit)"
     ordem = 90
@@ -98,7 +233,6 @@ class ImagemFisicaExtractor(ComputadorExtractor):
         "bruto pela API do Windows, com SHA-256 calculado durante a aquisição e "
         "conferência do tamanho ao final. Requer privilégios de Administrador."
     )
-    requer_privilegio_root = True
     rotulo_privilegio = "requer administrador"
 
     # A primeira limitação corrige o nome que este módulo exibia — "Imagem
@@ -118,7 +252,8 @@ class ImagemFisicaExtractor(ComputadorExtractor):
         "bit-a-bit não é sinônimo de recuperação integral: dado já sobrescrito "
         "pelo sistema de arquivos não é recuperado por ela.",
     )
-    perfil_minimo = Perfil.DES
+
+    _MSG = _MSG_WINDOWS
 
     def disponivel(self) -> Tuple[bool, str]:
         disponivel_base, motivo = super().disponivel()
@@ -140,7 +275,7 @@ class ImagemFisicaExtractor(ComputadorExtractor):
 
         kernel32 = kernel32_tipado()
 
-        self.log(self._t("lg_pi_abrindo", caminho=caminho_bruto))
+        self.log(self._t(self._MSG["abrindo"], caminho=caminho_bruto))
         handle = kernel32.CreateFileW(
             caminho_bruto,
             GENERIC_READ,
@@ -153,15 +288,15 @@ class ImagemFisicaExtractor(ComputadorExtractor):
 
         if not handle or handle == INVALID_HANDLE_VALUE:
             erro = kernel32.GetLastError()
-            mensagem = self._t("lg_pi_nao_abriu", caminho=caminho_bruto, erro=erro)
+            mensagem = self._t(self._MSG["nao_abriu"], caminho=caminho_bruto, erro=erro)
             self.log(self._t("lg_falha", valor=mensagem))
             return ResultadoExtracao(False, mensagem, detalhes={"acesso_negado": True})
 
         tamanho_volume = self._obter_tamanho_volume(kernel32, handle)
         if tamanho_volume:
-            self.log(self._t("lg_pi_comprimento", valor=self._formatar(tamanho_volume)))
+            self.log(self._t(self._MSG["comprimento"], valor=self._formatar(tamanho_volume)))
         else:
-            self.log(self._t("lg_ressalva", valor=self._t("lg_pi_sem_comprimento")))
+            self.log(self._t("lg_ressalva", valor=self._t(self._MSG["sem_comprimento"])))
 
         erro_leitura: Optional[int] = None
         try:
@@ -171,8 +306,8 @@ class ImagemFisicaExtractor(ComputadorExtractor):
                 bytes_lidos = ctypes.c_uint32(0)
                 blocos = 0
 
-                self.log(self._t("lg_pi_iniciando"))
-                self.log(self._t("lg_pi_transmitindo"))
+                self.log(self._t(self._MSG["iniciando"]))
+                self.log(self._t(self._MSG["transmitindo"]))
 
                 while not self.cancelado:
                     sucesso = kernel32.ReadFile(
@@ -198,7 +333,7 @@ class ImagemFisicaExtractor(ComputadorExtractor):
                     # total: uma leitura curta desalinha o total e o aviso
                     # de progresso some sem que nada indique isso.
                     if blocos % BLOCOS_ENTRE_AVISOS == 0:
-                        self.log(self._t("lg_pi_progresso",
+                        self.log(self._t(self._MSG["progresso"],
                                          valor=self._formatar(escritor.bytes_gravados)))
 
                 bytes_gravados = escritor.bytes_gravados
@@ -206,81 +341,11 @@ class ImagemFisicaExtractor(ComputadorExtractor):
         finally:
             kernel32.CloseHandle(handle)
 
-        # --- Hash gravado antes de qualquer conclusão ---------------------
-        caminho_hash = gravar_hash_avulso(caminho_imagem, hash_imagem)
-        self.log(self._t("lg_pi_sha", hash=hash_imagem))
-        self.log(self._t("lg_px_hash_gravado", nome=caminho_hash.name))
-
-        if erro_leitura is not None:
-            mensagem = self._t("lg_pi_erro_leitura",
-                               valor=self._formatar(bytes_gravados), erro=erro_leitura)
-            self.log(self._t("lg_falha", valor=mensagem))
-            return ResultadoExtracao(
-                False,
-                mensagem,
-                caminho_saida=caminho_imagem,
-                detalhes={
-                    "incompleta": True,
-                    "erro_windows": erro_leitura,
-                    "bytes": bytes_gravados,
-                    "esperado": tamanho_volume,
-                    "sha256": hash_imagem,
-                },
-            )
-
-        if self.cancelado:
-            mensagem = self._t("lg_pi_cancelada", valor=self._formatar(bytes_gravados))
-            self.log(self._t("lg_cl_sem_pastas_log", valor=mensagem))
-            return ResultadoExtracao(
-                False,
-                mensagem,
-                caminho_saida=caminho_imagem,
-                detalhes={
-                    "incompleta": True,
-                    "cancelada": True,
-                    "bytes": bytes_gravados,
-                    "esperado": tamanho_volume,
-                    "sha256": hash_imagem,
-                },
-            )
-
-        completa, ressalva = self._conferir_tamanho(bytes_gravados, tamanho_volume)
-        self.progresso(100)
-
-        if not completa:
-            self.log(self._t("lg_falha", valor=ressalva))
-            return ResultadoExtracao(
-                False,
-                ressalva,
-                caminho_saida=caminho_imagem,
-                detalhes={
-                    "incompleta": True,
-                    "bytes": bytes_gravados,
-                    "esperado": tamanho_volume,
-                    "sha256": hash_imagem,
-                },
-            )
-
-        mensagem = self._t("lg_pi_msg_ok", valor=self._formatar(bytes_gravados), hash=hash_imagem)
-        detalhes = {
-            "bytes": bytes_gravados,
-            "esperado": tamanho_volume,
-            "sha256": hash_imagem,
-            "volume": caminho_bruto,
-        }
-        if ressalva:
-            mensagem += self._t("lg_px_ress_sep", ressalva=ressalva)
-            self.log(self._t("lg_ressalva", valor=ressalva))
-            detalhes["copia_incompleta"] = ressalva
-
-        self.log(self._t("lg_concluido", valor=self._t("lg_pi_concluido")))
-        return ResultadoExtracao(
-            True, mensagem, caminho_saida=caminho_imagem, detalhes=detalhes
+        return self._finalizar_imagem(
+            caminho_imagem, bytes_gravados, hash_imagem, tamanho_volume,
+            erro_leitura, caminho_bruto,
         )
 
-    # ------------------------------------------------------------------
-    # Utilitários
-    # ------------------------------------------------------------------
     def _obter_tamanho_volume(self, kernel32, handle) -> Optional[int]:
         """
         Comprimento total do volume, em bytes, perguntado ao próprio
@@ -306,45 +371,3 @@ class ImagemFisicaExtractor(ComputadorExtractor):
         if not sucesso or retornado.value < ctypes.sizeof(tamanho) or tamanho.value <= 0:
             return None
         return tamanho.value
-
-    def _conferir_tamanho(self, gravados: int, esperado: Optional[int]) -> Tuple[bool, str]:
-        """
-        Compara o gravado com o comprimento do volume. Devolve
-        `(completa, ressalva)`.
-
-        A regra é a mesma da extração física do Android, pela mesma razão.
-        Falta pode vir de arredondamento do dispositivo; **excesso só pode
-        vir de bytes que não são do volume**, e por isso é sempre fatal.
-        """
-        if gravados == 0:
-            return False, self._t("lg_pi_zero")
-
-        if not esperado:
-            return True, self._t("lg_pi_tam_nao_obtido")
-
-        if gravados == esperado:
-            return True, ""
-
-        if gravados > esperado:
-            excedente = gravados - esperado
-            return False, self._t("lg_pi_tam_maior", gravados=self._formatar(gravados),
-                                   esperado=self._formatar(esperado), excedente=excedente)
-
-        proporcao = gravados / esperado
-        if proporcao >= MARGEM_TOLERANCIA:
-            return True, self._t("lg_pi_tam_margem", proporcao=f"{proporcao:.2%}")
-
-        return False, self._t("lg_pi_tam_incompleta", proporcao=f"{proporcao:.2%}",
-                              gravados=self._formatar(gravados), esperado=self._formatar(esperado))
-
-    @staticmethod
-    def _formatar(quantidade_bytes: int) -> str:
-        """Bytes em unidade legível, para o log e para o texto do resultado."""
-        valor = float(quantidade_bytes)
-        if valor < 1024:
-            return f"{int(valor)} B"
-        for unidade in ("KiB", "MiB", "GiB", "TiB"):
-            valor /= 1024
-            if valor < 1024 or unidade == "TiB":
-                return f"{valor:.2f} {unidade}"
-        return f"{valor:.2f} TiB"

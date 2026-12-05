@@ -101,9 +101,22 @@ class ComputadorExtractor(BaseExtractor):
         """
         self.caminho_unidade = caminho_unidade
 
+    def _plataforma_ok(self) -> bool:
+        """
+        Plataforma em que este extrator roda. Por padrão, só Windows — é o
+        caso dos módulos que leem artefatos/cópia/índice com caminhos e APIs
+        do Windows. A imagem de disco do Linux sobrescreve para rodar lá (ver
+        `physical_image_linux.ImagemDiscoExtractor`).
+        """
+        return disk_client.rodando_no_windows()
+
+    def _msg_plataforma(self) -> str:
+        """Chave de i18n do aviso quando a plataforma não é a suportada."""
+        return "lg_cb_so_windows"
+
     def disponivel(self) -> Tuple[bool, str]:
-        if not disk_client.rodando_no_windows():
-            return False, self._t("lg_cb_so_windows")
+        if not self._plataforma_ok():
+            return False, self._t(self._msg_plataforma())
 
         if not self.caminho_unidade:
             return False, self._t("lg_cb_sem_unidade")
