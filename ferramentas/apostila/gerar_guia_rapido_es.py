@@ -132,7 +132,7 @@ def contenido():
     h.append(etapa("A. Por el instalador (camino normal) (manual, cap. 2)"))
     h.append(passos([
         "Verifique el hash: en la carpeta del instalador, clic derecho en un espacio vacío → "
-        "<b>Abrir en la Terminal</b> → escriba <b>Get-FileHash .\\HexisForensics-Setup-1.0.0.exe</b> "
+        "<b>Abrir en la Terminal</b> → escriba <b>Get-FileHash .\\HexisForensics-Setup-1.1.0.exe</b> "
         "y Enter. El valor debe ser idéntico al publicado. Distinto: no instale.",
         "Ejecute el instalador y marque <b>Criar atalho na Área de Trabalho</b> (crear acceso "
         "directo). Si aparece «Windows protegió su PC»: <b>Más información → Ejecutar de todas "
@@ -145,7 +145,7 @@ def contenido():
         "En <b>github.com/HexisForensics/HexisForensics/releases</b>, en la versión más reciente, "
         "descargue el <b>Fuente (ZIP)</b>. No use el «Code → Download ZIP» de la página principal.",
         "Verifique el hash: en la carpeta del archivo, Abrir en la Terminal → "
-        "<b>Get-FileHash .\\HexisForensics-1.0.0-fonte.zip</b>. Debe ser idéntico al publicado en la Release.",
+        "<b>Get-FileHash .\\HexisForensics-1.1.0-fonte.zip</b>. Debe ser idéntico al publicado en la Release.",
         "Extraiga la carpeta → ábrala → Abrir en la Terminal → escriba "
         "<b>py -m pip install -r requirements.txt</b> (tarda la primera vez) → luego <b>py main.py</b>. "
         "La herramienta abre en la pantalla de entrada.",

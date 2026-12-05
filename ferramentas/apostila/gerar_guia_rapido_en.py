@@ -133,7 +133,7 @@ def contenido():
     h.append(etapa("A. Via the installer (the normal route) (manual, ch. 2)"))
     h.append(passos([
         "Verify the hash: in the installer's folder, right-click an empty space → <b>Open in "
-        "Terminal</b> → type <b>Get-FileHash .\\HexisForensics-Setup-1.0.0.exe</b> and Enter. The "
+        "Terminal</b> → type <b>Get-FileHash .\\HexisForensics-Setup-1.1.0.exe</b> and Enter. The "
         "value must be identical to the published one. Different: do not install.",
         "Run the installer and check <b>Criar atalho na Área de Trabalho</b> (create a "
         "shortcut). If “Windows protected your PC” appears: <b>More info → Run anyway</b>.",
@@ -146,7 +146,7 @@ def contenido():
         "version, download <b>Fonte (ZIP)</b> (the source ZIP). Do not use “Code → Download "
         "ZIP” from the main page.",
         "Verify the hash: in the file's folder, Open in Terminal → "
-        "<b>Get-FileHash .\\HexisForensics-1.0.0-fonte.zip</b>. It must be identical to the one "
+        "<b>Get-FileHash .\\HexisForensics-1.1.0-fonte.zip</b>. It must be identical to the one "
         "published in the Release.",
         "Extract the folder → open it → Open in Terminal → type "
         "<b>py -m pip install -r requirements.txt</b> (it takes a while the first time) → then "

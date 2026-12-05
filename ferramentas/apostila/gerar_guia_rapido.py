@@ -159,7 +159,7 @@ def pagina_android():
                    "cap. 2)</font>"))
     h.append(passos([
         "<b>Confira o hash:</b> na pasta do instalador, clique com o botão direito num espaço "
-        "vazio › <b>Abrir no Terminal</b> › digite <b>Get-FileHash .\\HexisForensics-Setup-1.0.0."
+        "vazio › <b>Abrir no Terminal</b> › digite <b>Get-FileHash .\\HexisForensics-Setup-1.1.0."
         "exe</b> e tecle Enter. O valor tem de ser idêntico ao publicado. Diferente: não instale.",
         "Execute o instalador e marque <b>Criar atalho na Área de Trabalho</b>. Se aparecer “O "
         "Windows protegeu o computador”: <b>Mais informações</b> › <b>Executar assim mesmo</b>.",
@@ -173,7 +173,7 @@ def pagina_android():
         "Em <b>github.com/HexisForensics/HexisForensics/releases</b>, na versão mais recente, baixe "
         "o <b>Fonte (ZIP)</b>. Não use o Code › Download ZIP da página principal.",
         "<b>Confira o hash:</b> na pasta do arquivo, <b>Abrir no Terminal</b> › <b>Get-FileHash "
-        ".\\HexisForensics-1.0.0-fonte.zip</b>. O valor tem de ser idêntico ao publicado na Release.",
+        ".\\HexisForensics-1.1.0-fonte.zip</b>. O valor tem de ser idêntico ao publicado na Release.",
         "Extraia a pasta › abra-a › <b>Abrir no Terminal</b> › digite <b>py -m pip install -r "
         "requirements.txt</b> (demora na primeira vez) › depois <b>py main.py</b>. A ferramenta abre "
         "na tela de entrada.",
