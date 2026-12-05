@@ -18,7 +18,6 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
-    QFileDialog,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -41,7 +40,7 @@ from .relacre_dialog import RelacreDialog
 from .material_widget import MaterialWidget
 from .visualizador_pdf import abrir_pdf
 from .device_info_dialog import DeviceInfoDialog
-from .dialogos import confirmar
+from .dialogos import confirmar, salvar_arquivo
 from .fundamento_dialog import AutorizacaoDialog
 from .caderno_form_dialog import LAUDO, CadernoFormDialog
 from PySide6.QtWidgets import QInputDialog, QLineEdit
@@ -681,7 +680,7 @@ class CasesManagerDialog(QDialog):
         caminho = self._documento_escolhido()
         if caminho is None:
             return
-        destino, _ = QFileDialog.getSaveFileName(
+        destino, _ = salvar_arquivo(
             self, traduzir("gc_salvar_copia_titulo"), str(Path.home() / caminho.name),
             traduzir("gc_filtro_pdf"),
         )

@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QDialogButtonBox,
-    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -28,6 +27,7 @@ from services.idioma import traduzir
 
 from .visualizador_pdf import abrir_pdf
 from .ajuste_de_tela import caber_na_tela
+from .dialogos import escolher_pasta
 
 
 class EntregaDialog(QDialog):
@@ -76,7 +76,7 @@ class EntregaDialog(QDialog):
         layout.addWidget(botoes)
 
     def _escolher(self) -> None:
-        pasta = QFileDialog.getExistingDirectory(self, traduzir("eg_destino_dialogo"), str(Path.home()))
+        pasta = escolher_pasta(self, traduzir("eg_destino_dialogo"), str(Path.home()))
         if pasta:
             self.campo_destino.setText(pasta)
 

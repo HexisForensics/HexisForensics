@@ -22,7 +22,6 @@ from PySide6.QtGui import QAction, QDesktopServices, QKeySequence, QPainter
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtPdfWidgets import QPdfView
 from PySide6.QtWidgets import (
-    QFileDialog,
     QLabel,
     QMessageBox,
     QToolBar,
@@ -34,6 +33,7 @@ from PySide6.QtCore import QUrl
 from services.documentos_service import salvar_copia
 from services.idioma import traduzir
 from .ajuste_de_tela import caber_na_tela, centralizar_na_tela
+from .dialogos import salvar_arquivo
 
 PASSO_DE_ZOOM = 1.2
 
@@ -157,7 +157,7 @@ class VisualizadorPdf(QWidget):
             pintor.end()
 
     def _salvar_copia(self) -> None:
-        destino, _ = QFileDialog.getSaveFileName(
+        destino, _ = salvar_arquivo(
             self, traduzir("gc_salvar_copia_titulo"), str(Path.home() / self.caminho.name),
             traduzir("gc_filtro_pdf"),
         )

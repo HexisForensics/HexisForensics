@@ -11,7 +11,6 @@ from typing import Optional
 
 from PySide6.QtWidgets import (
     QDialog,
-    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -23,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from services.idioma import traduzir
 from .ajuste_de_tela import caber_na_tela
+from .dialogos import abrir_arquivo
 
 
 class RelacreDialog(QDialog):
@@ -82,7 +82,7 @@ class RelacreDialog(QDialog):
         layout.addLayout(linha_botoes)
 
     def _escolher_foto(self) -> None:
-        caminho, _ = QFileDialog.getOpenFileName(
+        caminho, _ = abrir_arquivo(
             self, traduzir("rl_selecionar_foto"), "", traduzir("di_filtro_imagens"))
         if caminho:
             self._foto = Path(caminho)

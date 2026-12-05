@@ -14,7 +14,6 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
-    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -28,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from ..style import COR_FALHA
 from .ajuste_de_tela import caber_na_tela
+from .dialogos import abrir_arquivos
 from services.idioma import traduzir
 
 
@@ -134,7 +134,7 @@ class DeviceInfoDialog(QDialog):
         layout.addLayout(linha_botoes)
 
     def _adicionar_fotos(self) -> None:
-        arquivos, _ = QFileDialog.getOpenFileNames(
+        arquivos, _ = abrir_arquivos(
             self, traduzir("di_selecionar_fotos"), "", traduzir("di_filtro_imagens")
         )
         for arq in arquivos:

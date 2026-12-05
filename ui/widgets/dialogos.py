@@ -15,11 +15,54 @@ janela (ver `montar_confirmacao`).
 
 from __future__ import annotations
 
-from typing import Optional
+import sys
+from typing import List, Optional, Tuple
 
-from PySide6.QtWidgets import QMessageBox, QWidget
+from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
 from core.idioma import traduzir
+
+
+def _opcoes_de_arquivo() -> QFileDialog.Option:
+    """
+    Opções para TODO seletor de arquivo da suíte.
+
+    Fora do Windows, força o diálogo PRÓPRIO do Qt (`DontUseNativeDialog`).
+    O seletor nativo do Linux é o do GTK, que depende do DBus de sessão e de
+    um portal (`xdg-desktop-portal`) — ausentes num Kali enxuto e, pior,
+    inacessíveis quando a suíte roda sob `sudo` (a imagem de disco exige
+    root). Sem eles o GTK não degrada: ele **aborta**, e leva o processo
+    inteiro junto — o Hexis caía ao anexar a foto da peça
+    (`device_info_dialog._adicionar_fotos`), com `g_assertion` dentro de
+    `libgtk-3.so`. O diálogo do Qt não depende de nada disso. No Windows o
+    nativo é estável e familiar, e continua sendo usado.
+    """
+    if sys.platform.startswith("win"):
+        return QFileDialog.Option(0)
+    return QFileDialog.Option.DontUseNativeDialog
+
+
+def abrir_arquivo(parent, titulo: str, diretorio: str = "", filtro: str = "") -> Tuple[str, str]:
+    """`QFileDialog.getOpenFileName` robusto a desktop sem portal/DBus (ver `_opcoes_de_arquivo`)."""
+    return QFileDialog.getOpenFileName(parent, titulo, diretorio, filtro, options=_opcoes_de_arquivo())
+
+
+def abrir_arquivos(parent, titulo: str, diretorio: str = "", filtro: str = "") -> Tuple[List[str], str]:
+    """`QFileDialog.getOpenFileNames` robusto a desktop sem portal/DBus."""
+    return QFileDialog.getOpenFileNames(parent, titulo, diretorio, filtro, options=_opcoes_de_arquivo())
+
+
+def salvar_arquivo(parent, titulo: str, diretorio: str = "", filtro: str = "") -> Tuple[str, str]:
+    """`QFileDialog.getSaveFileName` robusto a desktop sem portal/DBus."""
+    return QFileDialog.getSaveFileName(parent, titulo, diretorio, filtro, options=_opcoes_de_arquivo())
+
+
+def escolher_pasta(parent, titulo: str, diretorio: str = "") -> str:
+    """`QFileDialog.getExistingDirectory` robusto a desktop sem portal/DBus."""
+    return QFileDialog.getExistingDirectory(
+        parent, titulo, diretorio,
+        options=_opcoes_de_arquivo() | QFileDialog.Option.ShowDirsOnly,
+    )
 
 
 def montar_confirmacao(

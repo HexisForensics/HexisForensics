@@ -29,7 +29,6 @@ from typing import Optional
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
-    QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -43,7 +42,7 @@ from PySide6.QtWidgets import (
 from services.case_service import opcoes_tipo_documento
 from services.idioma import traduzir
 from .ajuste_de_tela import caber_na_tela
-from .dialogos import confirmar
+from .dialogos import abrir_arquivo, confirmar
 
 
 class AutorizacaoDialog(QDialog):
@@ -140,7 +139,7 @@ class AutorizacaoDialog(QDialog):
 
     # ------------------------------------------------------------------
     def _escolher_arquivo(self) -> None:
-        caminho, _ = QFileDialog.getOpenFileName(
+        caminho, _ = abrir_arquivo(
             self,
             traduzir("fd_selecione_arquivo"),
             "",
