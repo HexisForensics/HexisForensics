@@ -104,9 +104,13 @@ def autoteste(comando: list) -> dict:
 DESTINO_PORTATIL = RAIZ / "dist" / f"{NOME}-portatil"
 
 # Código e recursos da suíte, copiados para a raiz da pasta portátil.
-ITENS_DA_SUITE = ("main.py", "core", "services", "ui", "branding", "assets", "binario",
-                  "idiomas", "ferramentas", "agente_android", "requirements.txt", "README.md",
-                  "MANUAL.md", "LICENSE")
+# `main_analytics.py` + `analytics/` viajam no MESMO bundle: o Hexis Analytics é
+# um programa separado, mas reusa o interpretador, o `core` e o tema da suíte —
+# então a pasta portátil provada serve os dois, e o instalador do Analytics é um
+# atalho a mais para `main_analytics.py`.
+ITENS_DA_SUITE = ("main.py", "main_analytics.py", "core", "services", "ui", "analytics",
+                  "branding", "assets", "binario", "idiomas", "ferramentas", "agente_android",
+                  "requirements.txt", "README.md", "MANUAL.md", "LICENSE")
 
 # Do interpretador, o que a suíte não usa. Nada daqui é importado por
 # `core`, `services` ou `ui` — e a prova é o passo de verificação, que
@@ -139,6 +143,13 @@ if %errorlevel% neq 0 (
 )
 cd /d "%~dp0"
 start "" "%~dp0python\\pythonw.exe" -s -E "%~dp0main.py"
+"""
+
+# Lancador do Hexis Analytics (bancada de indexacao/analise), no mesmo bundle.
+LANCADOR_ANALYTICS = """@echo off
+REM Abre o Hexis Analytics (bancada de indexacao e analise das aquisicoes).
+cd /d "%~dp0"
+start "" "%~dp0python\\pythonw.exe" -s -E "%~dp0main_analytics.py"
 """
 
 
@@ -177,6 +188,7 @@ def empacotar_portatil() -> None:
     (DESTINO_PORTATIL / "Abrir como Administrador.bat").write_text(
         LANCADOR_ADMIN_PORTATIL, encoding="ascii"
     )
+    (DESTINO_PORTATIL / "HexisAnalytics.bat").write_text(LANCADOR_ANALYTICS, encoding="ascii")
 
     print("[3/4] Executando a versão portátil e comparando com o código-fonte...")
     python_portatil = destino_python / "python.exe"
@@ -254,6 +266,23 @@ def empacotar_portatil() -> None:
         falhar("a janela principal não abriu na versão portátil:\n"
                + (janela.stderr or janela.stdout or "")[-800:])
     print("      A janela principal abriu.")
+
+    # O Hexis Analytics viaja no mesmo bundle: a janela dele também precisa abrir.
+    janela_a = subprocess.run(
+        [str(python_portatil), "-s", "-E", "-c",
+         "import sys; sys.path.insert(0, r'%s'); "
+         "from PySide6.QtWidgets import QApplication; app = QApplication(sys.argv); "
+         "from analytics.ui.janela_analytics import JanelaAnalytics; "
+         "j = JanelaAnalytics(); j.show(); app.processEvents(); "
+         "print('ANALYTICS_OK', j.isVisible())"
+         % str(DESTINO_PORTATIL)],
+        cwd=str(DESTINO_PORTATIL), capture_output=True, text=True, encoding="utf-8",
+        errors="replace", timeout=120,
+    )
+    if "ANALYTICS_OK True" not in (janela_a.stdout or ""):
+        falhar("a janela do Hexis Analytics não abriu na versão portátil:\n"
+               + (janela_a.stderr or janela_a.stdout or "")[-800:])
+    print("      A janela do Hexis Analytics abriu.")
     for sobra in list(DESTINO_PORTATIL.rglob("__pycache__")):
         shutil.rmtree(sobra, ignore_errors=True)
 
@@ -261,7 +290,8 @@ def empacotar_portatil() -> None:
     linhas = []
     for arquivo in sorted(DESTINO_PORTATIL.rglob("*")):
         relativo = arquivo.relative_to(DESTINO_PORTATIL)
-        if arquivo.is_file() and relativo.parts[0] in ("core", "services", "ui", "main.py"):
+        if arquivo.is_file() and relativo.parts[0] in (
+            "core", "services", "ui", "analytics", "main.py", "main_analytics.py"):
             linhas.append(f"{hashlib.sha256(arquivo.read_bytes()).hexdigest()} *{relativo.as_posix()}")
     (DESTINO_PORTATIL / "HASHES_DO_CODIGO.sha256").write_text(
         "\n".join(linhas) + "\n", encoding="utf-8"
