@@ -67,6 +67,30 @@ def entrar(nome: str, senha: str) -> None:
     _abrir(nome)
 
 
+def abrir_sessao_herdada(nome: str) -> bool:
+    """
+    Abre a sessão para quem JÁ entrou na suíte Forensics nesta estação, sem
+    pedir a senha de novo — o Forensics autenticou, e o Analytics é aberto
+    por ele, no mesmo computador, como processo-filho.
+
+    Só vale para examinador cadastrado nesta estação. Devolve `False` quando o
+    nome não existe no cadastro (então a tela de entrada autônoma assume). O
+    registro de acessos marca a HERANÇA — nunca "autenticado": a senha não
+    foi conferida aqui.
+    """
+    nome = (nome or "").strip()
+    if not nome:
+        return False
+    try:
+        acesso.resumo_do_cadastro(nome, _pasta)
+    except ErroDeAcesso:
+        return False
+    _abrir(nome)
+    acesso.registrar_evento("SESSÃO HERDADA DO FORENSICS", nome,
+                            "mesma estação; senha não reconferida", _pasta)
+    return True
+
+
 def cadastrar_e_entrar(dados: dict, senha: str) -> str:
     """Cadastra e abre a sessão. Devolve o código de recuperação."""
     codigo = acesso.cadastrar(dados, senha, _pasta)

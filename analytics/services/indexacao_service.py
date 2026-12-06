@@ -20,6 +20,7 @@ from analytics.core.indexador import (
     ResultadoIndexacao,
     indexar_caso,
 )
+from analytics.core.registro_acesso import ABA_INDEXADOR, registrar_consulta
 
 
 @dataclass
@@ -71,3 +72,14 @@ def abrir_caso(pasta_caso: Path) -> CasoAberto:
         resultados=resultados,
         itens=itens,
     )
+
+
+def registrar_acesso_ao_caso(pasta_caso: Path, examinador: str,
+                             aba: str = ABA_INDEXADOR) -> None:
+    """
+    Anota no registro de acesso do caso QUEM consultou e quando — o rastro que
+    a tela de entrada promete. Escreve no nível do caso, nunca na aquisição
+    selada. Separado de `abrir_caso` (leitura pura, usada sem sessão nos
+    testes): a consulta só vira registro quando há examinador na frente.
+    """
+    registrar_consulta(pasta_caso, examinador, aba)

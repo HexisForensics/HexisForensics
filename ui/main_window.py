@@ -525,6 +525,8 @@ class MainWindow(QMainWindow):
             self._abrir_dialogo_hash()
         elif chave == "abrir_pasta":
             self._abrir_gerenciador_projetos()
+        elif chave == "abrir_analytics":
+            self._abrir_analytics()
         elif chave == "examinadores":
             dialogo = ExaminadoresDialog(parent=self)
             dialogo.exec()
@@ -643,6 +645,41 @@ class MainWindow(QMainWindow):
 
     def _abrir_gerenciador_projetos(self) -> None:
         CasesManagerDialog(PASTA_EXTRACOES, parent=self).exec()
+
+    def _abrir_analytics(self) -> None:
+        """
+        Abre o Hexis Analytics (programa separado) já com o examinador da
+        sessão — herança, sem novo login. A raiz vem de `services`
+        (`RAIZ_PROJETO`), não de `core`: a UI não importa `core.*`.
+        """
+        import os
+        import subprocess
+        import sys
+
+        from services.branding_service import RAIZ_PROJETO
+
+        alvo = RAIZ_PROJETO / "main_analytics.py"
+        if not alvo.is_file():
+            QMessageBox.information(
+                self, traduzir("mw_analytics_titulo"), traduzir("mw_analytics_indisponivel")
+            )
+            return
+        ambiente = dict(os.environ)
+        ambiente["HEXIS_ANALYTICS_EXAMINADOR"] = sessao_service.nome()
+        try:
+            subprocess.Popen(
+                [sys.executable, "-s", "-E", str(alvo)],
+                cwd=str(RAIZ_PROJETO), env=ambiente,
+            )
+        except OSError as erro:
+            QMessageBox.warning(
+                self, traduzir("mw_analytics_titulo"),
+                traduzir("mw_analytics_falha", erro=erro),
+            )
+            return
+        self.console_log.adicionar_linha(
+            traduzir("mw_analytics_aberto", nome=sessao_service.nome()), com_timestamp=True
+        )
 
     # ------------------------------------------------------------------
     # Sessão

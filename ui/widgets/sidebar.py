@@ -137,6 +137,9 @@ class Sidebar(QWidget):
         self._adicionar_secao(traduzir("sb_ferramentas"))
         self._adicionar_item("hash", traduzir("sb_cadeia"))
         self._adicionar_item("abrir_pasta", traduzir("sb_casos"))
+        # Programa separado: abre a bancada de indexação já com o examinador
+        # da sessão (herança, sem novo login). Ação pontual, nunca "ativa".
+        self._adicionar_item("abrir_analytics", traduzir("sb_analytics"))
         self._adicionar_item("examinadores", traduzir("sb_examinadores"))
 
         self._adicionar_separador()
