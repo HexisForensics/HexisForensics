@@ -182,6 +182,95 @@ def decifrar_arquivos(
     return decifrados, ausentes
 
 
+# Conteúdo que o Indexador torna navegável a partir do backup do iPhone: a
+# mídia (fotos e vídeos, da Câmera ou de qualquer app) e os documentos, ambos
+# escolhidos pela EXTENSÃO. Escolher por extensão, e não pelo domínio inteiro,
+# mantém fora os metadados e miniaturas que moram junto da Câmera (.plist,
+# .ithmb, .cloudphotodb): o que vira item navegável é o arquivo em si.
+EXTENSOES_MIDIA = frozenset({
+    ".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp", ".webp",
+    ".tif", ".tiff", ".mov", ".mp4", ".m4v", ".3gp",
+})
+EXTENSOES_DOCUMENTO = frozenset({
+    ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".rtf",
+    ".csv", ".odt", ".ods", ".odp", ".pages", ".numbers", ".key", ".epub",
+})
+EXTENSOES_NAVEGAVEIS = EXTENSOES_MIDIA | EXTENSOES_DOCUMENTO
+
+
+@dataclass(frozen=True)
+class ArquivoExtraido:
+    """Um arquivo materializado do backup, com de onde veio e quando."""
+
+    origem: str              # domínio/relative_path dentro do backup
+    destino: Path            # onde foi gravado em claro
+    bytes: int
+    modificado: str          # ISO-8601, como o backup declara
+    criado: str
+    # O blob cifrado de onde este arquivo saiu, no disco. É ele que está no
+    # manifesto selado da aquisição — a ponte entre o decifrado e o selo.
+    blob: Optional[Path] = None
+
+
+def extrair_midia_e_documentos(
+    pasta_backup: Path, senha: str, destino: Path,
+) -> List[ArquivoExtraido]:
+    """
+    Decifra e materializa do backup cifrado a **Câmera** (fotos e vídeos) e os
+    **documentos** (por extensão), preservando o caminho `domínio/relative_path`.
+
+    Não lê nem interpreta conteúdo: copia o arquivo como está, para o Indexador
+    apresentá-lo com procedência e hash. O backup, sob o selo, não é tocado —
+    só é lido. Senha errada levanta `ErroBackupIOS` e nada é gravado.
+    """
+    try:
+        from pyiosbackup import Backup
+    except ImportError as erro:
+        raise ErroBackupIOS(
+            f"A biblioteca de leitura de backup do iPhone (pyiosbackup) não está instalada ({erro})."
+        ) from erro
+    try:
+        backup = Backup.from_path(Path(pasta_backup), senha)
+    except Exception as erro:
+        raise ErroBackupIOS(
+            "O backup não abriu com esta senha. É a senha de backup que o dono definiu no "
+            f"iPhone (não o código de desbloqueio) ({type(erro).__name__}: {erro})."
+        ) from erro
+
+    destino = Path(destino)
+    extraidos: List[ArquivoExtraido] = []
+    for arquivo in backup.iter_files():
+        relativo = arquivo.relative_path or ""
+        if not relativo or Path(relativo).suffix.lower() not in EXTENSOES_NAVEGAVEIS:
+            continue
+        try:
+            conteudo = arquivo.read_bytes()
+        except Exception:
+            # Um arquivo que não decifra/consta é registrado pela ausência, não
+            # inventado: simplesmente não entra. O selo do backup continua intacto.
+            continue
+        saida = destino / arquivo.domain / relativo
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        saida.write_bytes(conteudo)
+        blob = getattr(arquivo, "real_path", None)
+        extraidos.append(ArquivoExtraido(
+            origem=f"{arquivo.domain}/{relativo}",
+            destino=saida,
+            bytes=len(conteudo),
+            modificado=_iso(getattr(arquivo, "last_modified", None)),
+            criado=_iso(getattr(arquivo, "created", None)),
+            blob=Path(blob) if blob else None,
+        ))
+    return extraidos
+
+
+def _iso(valor) -> str:
+    try:
+        return valor.isoformat(timespec="seconds") if valor else ""
+    except Exception:
+        return ""
+
+
 def informacoes_do_backup(pasta_backup: Path) -> dict:
     """O que o próprio backup declara: aparelho, versão, data, cifragem."""
     pasta_backup = Path(pasta_backup)
