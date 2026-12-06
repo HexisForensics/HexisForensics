@@ -22,9 +22,16 @@ from pathlib import Path
 RAIZ_PROJETO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ_PROJETO))
 
-from core.case import criar_pasta_aquisicao
+import json
+
+from core.case import PASTA_DECIFRADOS, criar_pasta_aquisicao, pasta_do_caso
 from core.hashing import conferir_manifesto, gerar_manifesto, ler_manifesto
-from analytics.core.indexador import indexar_aquisicao, fontes_do_caso
+from analytics.core.indexador import (
+    SUFIXO_PROCEDENCIA,
+    indexar_aquisicao,
+    indexar_caso,
+    fontes_do_caso,
+)
 from analytics.core.tipos import classificar_tipo
 
 falhas = []
@@ -144,6 +151,53 @@ with tempfile.TemporaryDirectory() as td:
     # E as fontes do caso ainda assim sao encontradas pela nomenclatura.
     fontes = fontes_do_caso(pasta)
     checar("fontes_do_caso encontra a aquisicao pela nomenclatura", pasta in fontes)
+
+# ---------------------------------------------------------------------------
+print("\n[6] Material decifrado entra como fonte DERIVADA, declarada como tal")
+# ---------------------------------------------------------------------------
+with tempfile.TemporaryDirectory() as td:
+    raiz = Path(td)
+    pasta = _montar_aquisicao_selada(raiz)  # aquisicao selada do caso CASO_001
+    caso = pasta_do_caso(pasta)
+
+    # Simula o que a decifragem grava: <caso>/decifrados/<aquisicao>/... com a
+    # foto em claro e a procedencia ao lado.
+    dec = caso / PASTA_DECIFRADOS / pasta.name / "CameraRollDomain" / "Media"
+    dec.mkdir(parents=True)
+    foto = dec / "IMG_1001.HEIC"
+    foto.write_bytes(b"foto-em-claro-decifrada")
+    procedencia = {
+        "origem": "CameraRollDomain/Media/DCIM/100APPLE/IMG_1001.HEIC",
+        "blob_no_backup": "backup_cifrado/UDID/aa/aabbcc",
+        "sha256_do_blob": "a" * 64,
+        "sha256_do_blob_no_manifesto": "a" * 64,
+        "sha256_do_decifrado": "b" * 64,
+        "bytes_do_decifrado": len(b"foto-em-claro-decifrada"),
+    }
+    Path(str(foto) + SUFIXO_PROCEDENCIA).write_text(
+        json.dumps(procedencia, ensure_ascii=False), encoding="utf-8")
+
+    resultados = indexar_caso(caso)
+    seladas = [r for r in resultados if r.fonte.selada]
+    derivadas = [r for r in resultados if r.fonte.derivada]
+    checar("o caso tem uma fonte selada e uma derivada",
+           len(seladas) == 1 and len(derivadas) == 1)
+    checar("fontes seladas vem antes das derivadas", resultados[0].fonte.selada)
+
+    if derivadas:
+        dv = derivadas[0]
+        checar("a fonte derivada declara de qual aquisicao veio",
+               dv.fonte.derivada_de == pasta.name and not dv.fonte.selada)
+        itens = dv.itens
+        checar("o decifrado foi indexado (procedencia json nao vira item)",
+               len(itens) == 1 and itens[0].nome == "IMG_1001.HEIC")
+        if itens:
+            it = itens[0]
+            checar("a procedencia e o caminho do arquivo NO APARELHO",
+                   it.relativo == "CameraRollDomain/Media/DCIM/100APPLE/IMG_1001.HEIC")
+            checar("o hash e o do proprio decifrado (lido da procedencia)",
+                   it.sha256 == "b" * 64)
+            checar("o tipo foi classificado (heic = foto)", it.tipo == "foto")
 
 # ---------------------------------------------------------------------------
 print("\n" + "=" * 60)

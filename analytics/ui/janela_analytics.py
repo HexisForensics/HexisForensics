@@ -189,7 +189,12 @@ class JanelaAnalytics(QMainWindow):
         # resumo da(s) fonte(s)
         linhas = []
         for r in caso.resultados:
-            selo = "selada ✓" if r.fonte.selada else "SEM SELO"
+            if r.fonte.selada:
+                selo = "selada ✓"
+            elif r.fonte.derivada:
+                selo = f"decifrado de {r.fonte.derivada_de} ✓"
+            else:
+                selo = "SEM SELO"
             linhas.append(f"{r.fonte.plataforma} · {r.fonte.rotulo}\n{selo} · {len(r.itens)} itens")
         self.rotulo_fonte.setText("\n\n".join(linhas) if linhas else "nenhuma fonte selada neste caso")
 
@@ -242,10 +247,23 @@ class JanelaAnalytics(QMainWindow):
 
     def _html_detalhe(self, ic: ItemComFonte) -> str:
         it = ic.item; fonte = ic.fonte
-        selo = ("<span style='color:#19c3a6;'>selada &#10003;</span>"
-                if fonte.selada else "<span style='color:#d9a441;'>SEM SELO</span>")
+        if fonte.selada:
+            selo = "<span style='color:#19c3a6;'>selada &#10003;</span>"
+        elif fonte.derivada:
+            selo = ("<span style='color:#19c3a6;'>decifrado de "
+                    f"{_esc(fonte.derivada_de)} &#10003;</span>")
+        else:
+            selo = "<span style='color:#d9a441;'>SEM SELO</span>"
         presente = ("<span style='color:#19c3a6;'>presente no disco</span>"
                     if it.presente else "<span style='color:#d9a441;'>AUSENTE no disco</span>")
+        # Material derivado: o caminho é o do arquivo no aparelho, e o hash é o
+        # do próprio decifrado (selado no caso), não o de um blob cifrado.
+        if fonte.derivada:
+            rotulo_caminho = "Caminho no aparelho:"
+            nota_hash = "do decifrado, selado no caso"
+        else:
+            rotulo_caminho = "Caminho original:"
+            nota_hash = "do selo, não recalculado"
         return f"""
         <div style='font-family:Segoe UI;color:#e2e6ea;padding:10px;'>
           <div style='font-size:16px;font-weight:600;'>{_esc(it.nome)}</div>
@@ -253,11 +271,11 @@ class JanelaAnalytics(QMainWindow):
 
           <div style='color:#6f7883;font-weight:600;font-size:11px;margin-top:8px;'>PROCEDÊNCIA</div>
           <div><b>Fonte:</b> {_esc(fonte.plataforma)} · {_esc(fonte.rotulo)} &nbsp; {selo}</div>
-          <div><b>Caminho original:</b></div>
+          <div><b>{rotulo_caminho}</b></div>
           <div style='font-family:Consolas,monospace;color:#bcd4f2;word-wrap:break-word;'>{_esc(it.relativo)}</div>
 
           <div style='color:#6f7883;font-weight:600;font-size:11px;margin-top:12px;'>INTEGRIDADE</div>
-          <div><b>SHA-256</b> (do selo, não recalculado):</div>
+          <div><b>SHA-256</b> ({nota_hash}):</div>
           <div style='font-family:Consolas,monospace;color:#bcd4f2;word-wrap:break-word;'>{_esc(it.sha256)}</div>
 
           <div style='color:#6f7883;font-weight:600;font-size:11px;margin-top:12px;'>ARQUIVO</div>

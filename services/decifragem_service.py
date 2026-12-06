@@ -53,11 +53,16 @@ class ResultadoDecifragem:
     pasta: Path = None
     banco_principal: bool = False
     idioma: str = None
+    # Resumo já montado, quando o desfecho não é "decifrar bancos" (ex.: extrair
+    # mídia e documentos). Vazio mantém o resumo padrão dos bancos, intacto.
+    resumo_pronto: str = ""
 
     @property
     def resumo(self) -> str:
         if self.erro:
             return self.erro
+        if self.resumo_pronto:
+            return self.resumo_pronto
         linhas = [traduzir("dec_resumo_ok", self.idioma, n=len(self.decifrados))]
         linhas += [f"  ✔ {nome}" for nome in self.decifrados]
         if self.falhas:
@@ -336,6 +341,127 @@ def decifrar_backup_ios(pasta_aquisicao: Path, senha: str) -> ResultadoDecifrage
         if caso != pasta_aquisicao.resolve():
             juntar_complemento(
                 caso, traduzir("dec_ios_complemento", idi, aquisicao=pasta_aquisicao.name),
+                "\n".join(linhas)
+            )
+            gerar_manifesto(caso)
+    except OSError as erro:
+        resultado.falhas.append(traduzir("dec_nao_registrado", idi, erro=erro))
+    return resultado
+
+
+def extrair_conteudo_navegavel_ios(pasta_aquisicao: Path, senha: str) -> ResultadoDecifragem:
+    """
+    Materializa, do backup cifrado do iPhone, a **mídia (fotos/vídeos) e os
+    documentos**, para o Indexador apresentá-los.
+
+    Mesma regra de custódia da decifragem de bancos: o backup cifrado fica na
+    aquisição, sob o selo, intocado; o que sai em claro vai para `decifrados/`,
+    cada arquivo com a procedência ao lado (o blob selado de onde saiu, o hash
+    desse blob no manifesto e o hash do próprio decifrado). A extração vira
+    complemento do caso COM a senha, para outro examinador repetir e chegar ao
+    mesmo resultado, e o manifesto do caso é regerado para selar o decifrado.
+    """
+    from core import backup_ios
+
+    pasta_aquisicao = Path(pasta_aquisicao)
+    idi = idioma_do_caso(pasta_aquisicao)
+    resultado = ResultadoDecifragem(idioma=idi)
+    if not senha:
+        resultado.erro = traduzir("dec_ios_sem_senha", idi)
+        return resultado
+
+    cifrados = []
+    for backup in backup_ios.backups_da_aquisicao(pasta_aquisicao):
+        try:
+            if backup_ios.esta_cifrado(backup):
+                cifrados.append(backup)
+        except backup_ios.ErroBackupIOS as erro:
+            resultado.falhas.append(f"{backup.name}: {erro}")
+    if not cifrados:
+        resultado.erro = traduzir("dec_ios_sem_backup", idi)
+        return resultado
+
+    manifesto = localizar_manifesto(pasta_aquisicao)
+    try:
+        selados = ler_manifesto(manifesto) if manifesto else {}
+    except (OSError, ValueError):
+        selados = {}
+
+    destino_base = pasta_dos_decifrados(pasta_aquisicao)
+    resultado.pasta = destino_base
+    registros = []
+    for backup in cifrados:
+        relativo_do_backup = backup.relative_to(pasta_aquisicao).as_posix()
+        try:
+            extraidos = backup_ios.extrair_midia_e_documentos(
+                backup, senha, destino_base / relativo_do_backup)
+        except backup_ios.ErroBackupIOS as erro:
+            resultado.falhas.append(f"{relativo_do_backup}: {erro}")
+            continue
+
+        for art in extraidos:
+            blob_rel = ""
+            sha_blob = ""
+            if art.blob:
+                try:
+                    blob_rel = art.blob.relative_to(pasta_aquisicao).as_posix()
+                except ValueError:
+                    blob_rel = ""
+                if Path(art.blob).is_file():
+                    sha_blob = calcular_sha256(art.blob)
+            procedencia = {
+                "origem": art.origem,
+                "blob_no_backup": blob_rel,
+                "sha256_do_blob": sha_blob,
+                "sha256_do_blob_no_manifesto": selados.get(blob_rel, ""),
+                "sha256_do_decifrado": calcular_sha256(art.destino),
+                "bytes_do_decifrado": art.bytes,
+                "modificado_no_aparelho": art.modificado,
+                "decifrado_em": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "ferramenta": identificacao_ferramenta(),
+                "metodo": traduzir("dec_ios_metodo", idi),
+            }
+            Path(str(art.destino) + SUFIXO_PROCEDENCIA).write_text(
+                json.dumps(procedencia, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            resultado.decifrados.append(art.origem)
+            registros.append(procedencia)
+
+    if not resultado.decifrados:
+        motivo = traduzir("dec_mid_nenhum", idi)
+        resultado.erro = motivo + (("\n" + "\n".join(resultado.falhas)) if resultado.falhas else "")
+        return resultado
+
+    resultado.resumo_pronto = traduzir("dec_mid_resumo", idi, n=len(resultado.decifrados))
+
+    linhas = [
+        traduzir("dec_aquisicao", idi, aquisicao=pasta_aquisicao.name),
+        traduzir("dec_ios_senha", idi, senha=senha),
+        traduzir("dec_ios_metodo_linha", idi),
+        "",
+        traduzir("dec_ios_repetir", idi),
+        "",
+        traduzir("dec_mid_arquivos", idi),
+    ]
+    for proc in registros:
+        confere = _confere({
+            "sha256_da_origem": proc["sha256_do_blob"],
+            "sha256_da_origem_no_manifesto": proc["sha256_do_blob_no_manifesto"],
+        }, idi)
+        linhas += [
+            f"  {proc['origem']}",
+            traduzir("dec_mid_blob", idi, blob=proc["blob_no_backup"] or "-", confere=confere),
+            traduzir("dec_mid_hash", idi, sha=proc["sha256_do_decifrado"],
+                     bytes=proc["bytes_do_decifrado"]),
+        ]
+    if resultado.falhas:
+        linhas += ["", traduzir("dec_ios_nao_decifrados", idi)] + [f"  {t}" for t in resultado.falhas]
+
+    try:
+        caso = pasta_do_caso(pasta_aquisicao)
+        if caso != pasta_aquisicao.resolve():
+            juntar_complemento(
+                caso, traduzir("dec_mid_complemento", idi, aquisicao=pasta_aquisicao.name),
                 "\n".join(linhas)
             )
             gerar_manifesto(caso)

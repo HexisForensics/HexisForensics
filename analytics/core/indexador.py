@@ -20,15 +20,27 @@ Itens que o manifesto lista mas não estão mais no disco entram como
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from core.case import descrever_aquisicao, e_pasta_de_aquisicao, pasta_do_caso
+from core.case import (
+    PASTA_DECIFRADOS,
+    descrever_aquisicao,
+    e_pasta_de_aquisicao,
+    pasta_do_caso,
+)
 from core.hashing import ler_manifesto, localizar_manifesto
 
 from .tipos import classificar_tipo
+
+# Sufixo do arquivo de procedência que a decifragem grava ao lado de cada
+# material em claro. Espelha `services.relatorio_service.SUFIXO_PROCEDENCIA`
+# — o Analytics é outro programa e `core` não importa `services`, então a
+# convenção é repetida aqui de propósito, não por esquecimento.
+SUFIXO_PROCEDENCIA = ".procedencia.json"
 
 
 @dataclass
@@ -56,6 +68,15 @@ class Fonte:
     momento: Optional[datetime]
     selada: bool                 # tem manifesto (selo)?
     manifesto: Optional[Path]
+    # Fonte derivada: material que NÃO saiu direto do selo, mas foi decifrado a
+    # partir de uma aquisição (mídia e documentos do backup cifrado do iPhone).
+    # `derivada_de` é o nome da aquisição de origem; vazio quando é a própria
+    # aquisição selada.
+    derivada_de: str = ""
+
+    @property
+    def derivada(self) -> bool:
+        return bool(self.derivada_de)
 
     @property
     def rotulo(self) -> str:
@@ -133,6 +154,67 @@ def indexar_aquisicao(pasta_aquisicao: Path) -> ResultadoIndexacao:
     return ResultadoIndexacao(fonte=fonte, itens=itens)
 
 
+def indexar_decifrados(pasta_decifrados: Path, derivada_de: str) -> ResultadoIndexacao:
+    """
+    Indexa UMA pasta de material decifrado (`<caso>/decifrados/<aquisição>/`).
+
+    Esse material é DERIVADO: não saiu direto do selo, foi decifrado do backup
+    cifrado. A honestidade está em dizer isso — a fonte é marcada
+    `derivada_de=<aquisição>`. Ainda assim cada item tem procedência e hash,
+    lidos do arquivo de procedência que a decifragem gravou ao lado (o blob
+    selado de origem, o hash desse blob no manifesto e o hash do decifrado).
+
+    Não escreve nada. Arquivos de procedência (`*.procedencia.json`) não entram
+    como itens — são o metadado, não o conteúdo.
+    """
+    pasta = Path(pasta_decifrados)
+    fonte = Fonte(
+        pasta=pasta,
+        plataforma=(descrever_aquisicao(derivada_de)[0] or derivada_de),
+        momento=descrever_aquisicao(derivada_de)[1],
+        selada=False,
+        manifesto=None,
+        derivada_de=derivada_de,
+    )
+
+    itens: List[ItemIndexado] = []
+    if pasta.is_dir():
+        for caminho in pasta.rglob("*"):
+            if not caminho.is_file() or caminho.name.endswith(SUFIXO_PROCEDENCIA):
+                continue
+            proc = _ler_procedencia(Path(str(caminho) + SUFIXO_PROCEDENCIA))
+            # A procedência de origem é o caminho do arquivo no aparelho; na
+            # falta dela, o caminho relativo dentro de `decifrados/`.
+            relativo = proc.get("origem") or caminho.relative_to(pasta).as_posix()
+            try:
+                tamanho = caminho.stat().st_size
+            except OSError:
+                tamanho = 0
+            itens.append(
+                ItemIndexado(
+                    relativo=relativo,
+                    caminho=caminho,
+                    tipo=classificar_tipo(caminho.name),
+                    # Hash do próprio decifrado, gravado pela decifragem (não
+                    # recalculado aqui). É o que o selo do caso cobre.
+                    sha256=proc.get("sha256_do_decifrado", ""),
+                    tamanho=tamanho,
+                    presente=True,
+                )
+            )
+
+    itens.sort(key=lambda item: item.relativo)
+    return ResultadoIndexacao(fonte=fonte, itens=itens)
+
+
+def _ler_procedencia(caminho: Path) -> Dict[str, object]:
+    """Lê o arquivo de procedência ao lado do decifrado; {} se não houver."""
+    try:
+        return json.loads(caminho.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def fontes_do_caso(pasta_caso: Path) -> List[Path]:
     """
     As pastas de aquisição de um caso, da mais antiga à mais recente.
@@ -149,6 +231,25 @@ def fontes_do_caso(pasta_caso: Path) -> List[Path]:
     )
 
 
+def decifrados_do_caso(pasta_caso: Path) -> List[Path]:
+    """
+    As pastas de material decifrado de um caso (`<caso>/decifrados/<aquisição>/`),
+    uma por aquisição que teve conteúdo decifrado. Vazio quando não há nenhuma.
+    """
+    caso = pasta_do_caso(pasta_caso)
+    raiz = caso / PASTA_DECIFRADOS
+    if not raiz.is_dir():
+        return []
+    return sorted(sub for sub in raiz.iterdir() if sub.is_dir())
+
+
 def indexar_caso(pasta_caso: Path) -> List[ResultadoIndexacao]:
-    """Indexa todas as aquisições seladas de um caso, uma por fonte."""
-    return [indexar_aquisicao(fonte) for fonte in fontes_do_caso(pasta_caso)]
+    """
+    Indexa um caso inteiro: primeiro as aquisições seladas (uma fonte cada),
+    depois o material decifrado de cada aquisição (fontes derivadas, declaradas
+    como tais). As fontes seladas vêm antes das derivadas.
+    """
+    resultados = [indexar_aquisicao(fonte) for fonte in fontes_do_caso(pasta_caso)]
+    for decifrados in decifrados_do_caso(pasta_caso):
+        resultados.append(indexar_decifrados(decifrados, derivada_de=decifrados.name))
+    return resultados

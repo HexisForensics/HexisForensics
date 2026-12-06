@@ -55,6 +55,7 @@ from services.idioma import traduzir
 from services.decifragem_service import (
     decifrar_backup_ios,
     decifrar_whatsapp,
+    extrair_conteudo_navegavel_ios,
     senha_gerada_na_aquisicao,
 )
 from services.relatorio_service import RelatorioService, e_aquisicao_ios
@@ -323,8 +324,10 @@ class CasesManagerDialog(QDialog):
                 )
             if not confirmado or not senha:
                 return
+            senha_ios = senha
             decifrar = lambda: decifrar_backup_ios(pasta_aquisicao, senha)  # noqa: E731
         else:
+            senha_ios = ""
             dialogo_chave = ChaveDialog(parent=self)
             if dialogo_chave.exec() != QDialog.Accepted:
                 return
@@ -334,16 +337,23 @@ class CasesManagerDialog(QDialog):
         self.setCursor(Qt.WaitCursor)
         try:
             resultado = decifrar()
+            # No iPhone, a mesma senha também materializa a mídia e os
+            # documentos em claro, para o Indexador (Analytics) apresentá-los.
+            # É outra saída do mesmo ato de decifrar, no mesmo `decifrados/`.
+            conteudo = extrair_conteudo_navegavel_ios(pasta_aquisicao, senha_ios) if senha_ios else None
         finally:
             self.unsetCursor()
 
         if resultado.erro:
             QMessageBox.warning(self, traduzir("gc_nada_decifrado"), resultado.erro)
             return
+        resumo = resultado.resumo
+        if conteudo is not None and not conteudo.erro:
+            resumo += "\n\n" + conteudo.resumo
         QMessageBox.information(
             self,
             traduzir("gc_backup_decifrado_titulo"),
-            traduzir("gc_backup_decifrado_corpo", resumo=resultado.resumo, pasta=resultado.pasta),
+            traduzir("gc_backup_decifrado_corpo", resumo=resumo, pasta=resultado.pasta),
         )
         # Decifrar não mostra mensagem nenhuma por si: quem as mostra é o
         # relatório de conteúdo. Sem gerá-lo aqui, o examinador decifra e
