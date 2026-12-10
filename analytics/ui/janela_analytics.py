@@ -17,10 +17,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, Optional
 
-from PySide6.QtCore import Qt, QSize, QUrl
+from PySide6.QtCore import Qt, QSize, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget,
+    QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget,
     QListWidgetItem, QMainWindow, QMessageBox, QPushButton, QSizePolicy, QSplitter,
     QTextBrowser, QVBoxLayout, QWidget,
 )
@@ -115,13 +115,74 @@ def _icone_generico(tipo: str, lado: int = 128) -> QIcon:
     return QIcon(pix)
 
 
+class _LinhaTipo(QWidget):
+    """Filtro de tipo como LINHA CLICÁVEL do menu, no padrão do Forensics
+    (`ui/widgets/sidebar._adicionar_item`): ícone + rótulo à esquerda, contagem
+    à direita; clicar na linha liga/desliga. Sem caixa de seleção — o estado é a
+    cor: ligado em `texto_secundario` (como os itens da suíte), desligado
+    esmaecido. Tipo sem itens fica desabilitado (não clica, bem apagado).
+
+    É um QWidget (não QPushButton) porque a linha tem rótulo + contagem em lados
+    opostos: QPushButton não desenha widgets-filhos. O hover vem do tema
+    (`#SidebarLinhaTipo:hover`), como no item do Forensics."""
+
+    alternado = Signal()      # emitido quando o operador liga/desliga o tipo
+    LIGADO = "#9aa4af"        # texto_secundario — igual aos itens do Forensics
+    DESLIGADO = "#5b636d"     # esmaecido: filtro oculto ou tipo sem itens
+
+    def __init__(self, emoji: str, nome: str):
+        super().__init__()
+        self.setObjectName("SidebarLinhaTipo")
+        self.setCursor(Qt.PointingHandCursor)
+        self._ligado = True
+        linha = QHBoxLayout(self)
+        linha.setContentsMargins(20, 9, 18, 9)  # mesmo recuo/altura do SidebarItem
+        linha.setSpacing(0)
+        self._rotulo = QLabel(f"{emoji}  {nome}".strip())
+        self._contagem = QLabel("")
+        for w in (self._rotulo, self._contagem):
+            w.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        linha.addWidget(self._rotulo)
+        linha.addStretch(1)
+        linha.addWidget(self._contagem)
+        self._pintar()
+
+    # Interface no estilo do QCheckBox que a janela já usava.
+    def isChecked(self) -> bool:  # noqa: N802 (espelha a API do Qt)
+        return self._ligado
+
+    def setChecked(self, ligado: bool) -> None:  # noqa: N802
+        self._ligado = bool(ligado)
+        self._pintar()
+
+    def setEnabled(self, habilitado: bool) -> None:  # noqa: N802
+        super().setEnabled(habilitado)
+        self._pintar()
+
+    def set_contagem(self, n: int) -> None:
+        self._contagem.setText(str(n))
+        self._pintar()
+
+    def mousePressEvent(self, evento) -> None:
+        if self.isEnabled() and evento.button() == Qt.LeftButton:
+            self._ligado = not self._ligado
+            self._pintar()
+            self.alternado.emit()
+        super().mousePressEvent(evento)
+
+    def _pintar(self) -> None:
+        cor = self.LIGADO if (self._ligado and self.isEnabled()) else self.DESLIGADO
+        self._rotulo.setStyleSheet(f"color:{cor}; background:transparent;")
+        self._contagem.setStyleSheet(f"color:{cor}; background:transparent; font-size:11px;")
+
+
 class JanelaAnalytics(QMainWindow):
     def __init__(self, marca: Optional[BrandConfig] = None, examinador: str = ""):
         super().__init__()
         self.marca = marca or BrandConfig()
         self.examinador = (examinador or "").strip()
         self.caso: Optional[CasoAberto] = None
-        self._filtros: Dict[str, QCheckBox] = {}
+        self._filtros: Dict[str, "_LinhaTipo"] = {}
         self._icones_genericos: Dict[str, QIcon] = {}
         # Miniaturas de vídeo (um quadro por vídeo), preenchidas de forma
         # assíncrona: o glifo genérico aparece primeiro e é trocado quando o
@@ -180,21 +241,11 @@ class JanelaAnalytics(QMainWindow):
         corpo.addWidget(self.rotulo_fonte)
 
         corpo.addWidget(self._secao(traduzir("an_secao_tipo")))
-        self._rotulo_tipo_base: Dict[str, str] = {}
         for chave, rotulo_key, _ in TIPOS:
-            self._rotulo_tipo_base[chave] = f"{EMOJI_TIPO.get(chave, '')}  {traduzir(rotulo_key)}"
-            cb = QCheckBox(self._rotulo_tipo_base[chave])
-            cb.setObjectName("SidebarFiltro")
-            cb.setChecked(True)
-            cb.stateChanged.connect(self._repovoar_galeria)
-            self._filtros[chave] = cb
-            corpo.addWidget(cb)
-
-        corpo.addSpacing(8)
-        nota = QLabel(traduzir("an_nota_rail"))
-        nota.setObjectName("SidebarNota")
-        nota.setWordWrap(True)
-        corpo.addWidget(nota)
+            linha = _LinhaTipo(EMOJI_TIPO.get(chave, ""), traduzir(rotulo_key))
+            linha.alternado.connect(self._repovoar_galeria)
+            self._filtros[chave] = linha
+            corpo.addWidget(linha)
 
         self._adicionar_separador(corpo)
         botao_sobre = QPushButton(traduzir("sb_sobre"))
@@ -469,16 +520,17 @@ class JanelaAnalytics(QMainWindow):
         contagem: Dict[str, int] = {}
         for ic in (self.caso.itens if self.caso else []):
             contagem[ic.item.tipo] = contagem.get(ic.item.tipo, 0) + 1
-        for chave, cb in self._filtros.items():
+        for chave, linha in self._filtros.items():
             n = contagem.get(chave, 0)
-            cb.blockSignals(True)
-            cb.setChecked(True)
-            cb.setEnabled(n > 0)  # tipo sem itens fica apagado
-            cb.setText(f"{self._rotulo_tipo_base[chave]}  ({n})")
-            cb.blockSignals(False)
+            linha.blockSignals(True)
+            linha.setChecked(True)
+            linha.setEnabled(n > 0)  # tipo sem itens fica apagado e não clica
+            linha.set_contagem(n)
+            linha.blockSignals(False)
 
     def _tipos_ativos(self) -> set:
-        return {chave for chave, cb in self._filtros.items() if cb.isChecked()}
+        return {chave for chave, linha in self._filtros.items()
+                if linha.isChecked() and linha.isEnabled()}
 
     def _repovoar_galeria(self) -> None:
         self.galeria.clear()
@@ -676,11 +728,12 @@ class JanelaAnalytics(QMainWindow):
         #Sidebar, #SidebarCabecalho {{ background-color: {c.fundo}; }}
         #SidebarTexto {{ color: {c.texto_secundario}; padding: 2px 16px 2px 20px;
             background: transparent; }}
-        #SidebarNota {{ color: {c.texto_secundario}; font-size: 11px;
-            padding: 2px 16px 6px 20px; background: transparent; }}
-        #SidebarFiltro {{ color: {c.texto_secundario}; padding: 5px 16px 5px 20px;
-            background: transparent; spacing: 8px; }}
-        #SidebarFiltro:disabled {{ color: #6f7883; }}
+        /* Filtro de tipo = LINHA clicável, igual ao item do Forensics: fundo
+           transparente, sem borda, hover em `fundo_entrada`. O recuo/altura vêm
+           do layout interno (_LinhaTipo); a cor liga/desliga é pintada lá. */
+        #SidebarLinhaTipo {{ background: transparent; border: none; border-radius: 0;
+            text-align: left; padding: 0; }}
+        #SidebarLinhaTipo:hover {{ background-color: {c.fundo_entrada}; }}
         #TituloConteudo {{ font-size: 20px; font-weight: 700; color: {c.texto}; }}
         #BreadcrumbConteudo {{ color: {c.texto_secundario}; font-size: 12px; }}
         #Primario {{ background-color: {c.destaque}; color: {c.texto_sobre_destaque};
