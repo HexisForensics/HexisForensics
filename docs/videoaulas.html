@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Videoaulas — Hexis Forensics</title>
+<meta name="description" content="Série de videoaulas curtas do Hexis Forensics, baseada no Manual do Usuário: instalação, extração Android e iPhone, WhatsApp, discos, cadeia de custódia e boas práticas.">
+<style>
+  :root{
+    --navy:#0e2338; --navy2:#13304c; --ink:#16293c; --muted:#5b7085;
+    --teal:#15c39a; --blue:#3f8dfd; --line:#e3ebf3; --bg:#f6f9fc; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);
+       background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--blue);text-decoration:none}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  .btn{display:inline-block;padding:11px 22px;border-radius:9px;font-weight:700;font-size:.98rem}
+  .btn-ghost{border:1.5px solid rgba(255,255,255,.35);color:#eaf2fb}
+  .btn-ghost:hover{border-color:#fff}
+
+  header.hero{background:linear-gradient(160deg,#0c1e30 0%,#123252 100%);color:#eaf2fb;
+       padding:40px 0 46px;position:relative;overflow:hidden}
+  header.hero::after{content:"";position:absolute;right:-120px;top:-60px;width:360px;height:360px;
+       border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(63,141,253,.22),transparent 60%)}
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+  .brand .name{font-weight:800;font-size:1.1rem;letter-spacing:.3px}
+  .brand .name b{color:#fff}.brand .name span{color:var(--teal)}
+  .brand .back{margin-left:auto;color:#cfe9e0;border:1px solid rgba(255,255,255,.3);
+       padding:6px 14px;border-radius:7px;font-size:.85rem;font-weight:700}
+  .brand .back:hover{border-color:#fff;color:#fff}
+  .logo{width:44px;height:44px;flex:0 0 auto}
+  .hero h1{font-size:2rem;line-height:1.2;margin:.1em 0 .3em;color:#fff}
+  .hero p.lead{font-size:1.1rem;color:#c3d4e6;max-width:64ch;margin:0 0 6px}
+  .hero .norma{font-size:.92rem;color:#93aac4;margin:8px 0 0}
+
+  section{padding:40px 0 54px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:22px}
+  .va{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+      display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(16,41,60,.04)}
+  .va video{width:100%;display:block;background:#0b1322;aspect-ratio:16/9}
+  .va .m{padding:16px 18px 18px}
+  .va .top{display:flex;align-items:baseline;gap:10px}
+  .va .num{flex:0 0 auto;font-weight:800;color:#fff;background:var(--blue);border-radius:7px;
+       padding:2px 9px;font-size:.82rem;letter-spacing:.5px}
+  .va h3{margin:0;font-size:1.08rem;color:var(--navy)}
+  .va .cap{margin:2px 0 0;color:#6b7f92;font-size:.82rem}
+  .va p{margin:9px 0 14px;color:#44576a;font-size:.94rem}
+  .va .dl{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:.9rem;
+       border:1.5px solid var(--line);border-radius:8px;padding:8px 14px;color:var(--navy)}
+  .va .dl:hover{border-color:var(--blue);color:var(--blue)}
+  .va .dur{margin-left:auto;color:#8498ab;font-size:.82rem;align-self:center}
+
+  .nota{background:#fff8ef;border:1px solid #f0dcc0;border-left:4px solid #e0922f;
+       border-radius:10px;padding:16px 20px;color:#5a4324;font-size:.93rem;margin-bottom:28px}
+  .nota b{color:#8a5a12}
+
+  footer{background:#0c1e30;color:#9fb4c9;padding:30px 0;font-size:.92rem}
+  footer a{color:#cfe0f0}
+  footer .row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+  @media(max-width:520px){.hero h1{font-size:1.6rem}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+        <polygon points="50,6 88,28 88,72 50,94 12,72 12,28" fill="none" stroke="#3f8dfd" stroke-width="6"/>
+        <path d="M38 32 V68 M62 32 V68" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+        <path d="M38 50 H62" stroke="#15c39a" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+      <div class="name"><b>HEXIS</b> <span>FORENSICS</span></div>
+      <a class="back" href="index.html">← Início</a>
+    </div>
+    <h1>Videoaulas</h1>
+    <p class="lead">Série curta baseada no <b>Manual do Usuário</b>: da instalação ao laudo,
+       um vídeo por tema. Para assistir aqui ou baixar.</p>
+    <p class="norma">12 vídeos · sem narração, o passo a passo está nas legendas · telas com dados fictícios</p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="nota">
+      Os vídeos não têm áudio: siga as <b>legendas</b> de cada passo. As telas usam um
+      examinador e dados <b>fictícios</b> — nenhuma identidade ou caso real aparece.
+    </div>
+    <div class="grid">
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v01-instalar-e-entrar.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">01</span><h3>Instalar e entrar</h3><span class="dur">0:49</span></div>
+          <p class="cap">Manual, capítulo 2</p>
+          <p>Cadastro do examinador, senha e primeiro acesso à suíte.</p>
+          <a class="dl" href="videoaulas/v01-instalar-e-entrar.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v02-preparar-android.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">02</span><h3>Preparar o Android</h3><span class="dur">0:39</span></div>
+          <p class="cap">Manual, capítulo 3</p>
+          <p>Opções do desenvolvedor, depuração USB e autorização do computador.</p>
+          <a class="dl" href="videoaulas/v02-preparar-android.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v03-extracao-android.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">03</span><h3>Extração Android passo a passo</h3><span class="dur">0:56</span></div>
+          <p class="cap">Manual, capítulo 4</p>
+          <p>Módulos, método e limitações, caso, autorização, lacre e fotos da peça.</p>
+          <a class="dl" href="videoaulas/v03-extracao-android.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v04-whatsapp-sem-root.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">04</span><h3>WhatsApp sem root</h3><span class="dur">0:44</span></div>
+          <p class="cap">Manual, capítulo 5</p>
+          <p>Backup com chave de 64 dígitos e decifragem dentro do Hexis.</p>
+          <a class="dl" href="videoaulas/v04-whatsapp-sem-root.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v05-iphone.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">05</span><h3>iPhone</h3><span class="dur">0:38</span></div>
+          <p class="cap">Manual, capítulo 6</p>
+          <p>Verificar conexão, identificação e backup local do iPhone.</p>
+          <a class="dl" href="videoaulas/v05-iphone.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v06-exame-sem-extracao.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">06</span><h3>Exame sem extração</h3><span class="dur">0:32</span></div>
+          <p class="cap">Manual, capítulo 7</p>
+          <p>Registrar o estado do aparelho que não liga, quebrado ou bloqueado.</p>
+          <a class="dl" href="videoaulas/v06-exame-sem-extracao.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v07-discos-pendrives.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">07</span><h3>Discos e pendrives</h3><span class="dur">0:32</span></div>
+          <p class="cap">Manual, capítulo 8</p>
+          <p>Seleção da unidade, estação do examinador e imagem bit-a-bit.</p>
+          <a class="dl" href="videoaulas/v07-discos-pendrives.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v08-casos-documentos.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">08</span><h3>Casos e Documentos</h3><span class="dur">0:32</span></div>
+          <p class="cap">Manual, capítulo 9</p>
+          <p>Um caso, várias aquisições; relatórios e laudo ficam fora do selo.</p>
+          <a class="dl" href="videoaulas/v08-casos-documentos.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v09-cadeia-custodia.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">09</span><h3>Cadeia de custódia e integridade</h3><span class="dur">0:32</span></div>
+          <p class="cap">Manual, capítulo 10</p>
+          <p>Conferir e gerar manifesto; selo por aquisição e por caso.</p>
+          <a class="dl" href="videoaulas/v09-cadeia-custodia.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v10-aparelhos-limitacoes.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">10</span><h3>Aparelhos testados e limitações</h3><span class="dur">0:32</span></div>
+          <p class="cap">Manual, capítulo 11</p>
+          <p>O que a coleta alcança e o que vira NÃO APURADO.</p>
+          <a class="dl" href="videoaulas/v10-aparelhos-limitacoes.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v11-boas-praticas.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">11</span><h3>Boas práticas</h3><span class="dur">0:32</span></div>
+          <p class="cap">Manual, capítulo 12</p>
+          <p>Tela desbloqueada, registro de alterações e o princípio do necessário.</p>
+          <a class="dl" href="videoaulas/v11-boas-praticas.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+      <article class="va">
+        <video controls preload="metadata"><source src="videoaulas/v12-problemas-comuns.mp4" type="video/mp4"></video>
+        <div class="m"><div class="top"><span class="num">12</span><h3>Problemas comuns</h3><span class="dur">0:39</span></div>
+          <p class="cap">Manual, capítulo 13</p>
+          <p>Não autorizado, aparelho some, SMS/chamadas, decifragem, integridade.</p>
+          <a class="dl" href="videoaulas/v12-problemas-comuns.mp4" download>⬇ Baixar MP4</a></div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap row">
+    <div>Hexis Forensics · gratuito e de código aberto · ABNT NBR ISO/IEC 27037</div>
+    <div><a href="index.html">Início</a> · <a href="https://github.com/HexisForensics/HexisForensics">GitHub</a></div>
+  </div>
+</footer>
+
+</body>
+</html>
