@@ -157,10 +157,15 @@ class TelaEntrada(QDialog):
 
     def __init__(self, marca: BrandConfig, parent=None, bloqueio: bool = False,
                  preselecionar: str = "", texto_sair: str = None,
-                 abrir_cadastro: bool = False):
+                 abrir_cadastro: bool = False, vitrine_factory=None,
+                 identificacao: str = None):
         super().__init__(parent)
         self.marca = marca
         self.bloqueio = bloqueio
+        # Ferramentas diferentes da suíte (Forensics, Analytics) reusam esta
+        # mesma tela, cada uma com sua vitrine e sua identificação de rodapé.
+        self._vitrine_factory = vitrine_factory or VitrineAnimada
+        self._identificacao = identificacao or identificacao_da_ferramenta()
         if texto_sair is None:
             texto_sair = traduzir("te_sair")
         self.setWindowTitle(
@@ -253,13 +258,13 @@ class TelaEntrada(QDialog):
                                          Qt.SmoothTransformation))
         layout.addWidget(logo)
         layout.addSpacing(18)
-        # As três cenas da perícia, no lugar do espaço vazio do painel.
-        self.vitrine = VitrineAnimada()
+        # As três cenas da ferramenta, no lugar do espaço vazio do painel.
+        self.vitrine = self._vitrine_factory()
         layout.addWidget(self.vitrine, 1)
         layout.addSpacing(14)
         self.rodape_marca = QLabel(traduzir(
             "te_rodape_marca",
-            ferramenta=identificacao_da_ferramenta(),
+            ferramenta=self._identificacao,
             estacao=platform.node() or traduzir("te_estacao_nao_identificada"),
         ))
         self.rodape_marca.setObjectName("RodapeMarca")

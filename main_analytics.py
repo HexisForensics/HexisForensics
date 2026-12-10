@@ -52,7 +52,9 @@ def main() -> int:
         from services.branding_service import carregar_branding
         from ui.style import aplicar_tema
 
-        marca = carregar_branding()
+        # Marca PRÓPRIA do Analytics: mesmo logo/paleta do Forensics, só a
+        # palavra trocada (HEXIS ANALYTICS). Perfil em branding/analytics/.
+        marca = carregar_branding("analytics")
         app.setApplicationName("Hexis Analytics")
         app.setOrganizationName(marca.nome_exibicao)
         aplicar_tema(app, marca)
@@ -65,13 +67,20 @@ def main() -> int:
 
     from services import sessao_service
     from ui.widgets.tela_entrada import TelaEntrada, abrir_entrada
+    from analytics.ui.vitrine_analytics import VitrineAnalytics
+    from analytics.versao import identificacao_analytics
 
     # Via Forensics: sessão herdada (sem pedir senha). Autônomo, ou herança que
-    # não vingou (nome fora do cadastro desta estação): a tela de entrada.
+    # não vingou (nome fora do cadastro desta estação): a tela de entrada, com
+    # a vitrine e o rodapé PRÓPRIOS do Analytics (não os do Forensics).
     herdado = (os.environ.get(ENV_EXAMINADOR) or "").strip()
     entrou = sessao_service.abrir_sessao_herdada(herdado) if herdado else False
     if not entrou:
-        if abrir_entrada(marca) != TelaEntrada.Accepted:
+        if abrir_entrada(
+            marca,
+            vitrine_factory=VitrineAnalytics,
+            identificacao=identificacao_analytics(),
+        ) != TelaEntrada.Accepted:
             return 0
 
     from analytics.ui.janela_analytics import JanelaAnalytics

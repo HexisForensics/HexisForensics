@@ -20,9 +20,10 @@ from pathlib import Path
 
 from empacotar import LOCAIS_DO_INNO, RAIZ, empacotar_portatil, falhar
 
-# O Analytics tem a PRÓPRIA versão: é 0.1, não acompanha o número da suíte.
-# Sobe só quando um teste em aparelho/caso real a lastrear (mesma doutrina).
-VERSAO_ANALYTICS = "0.1.0"
+# Versão numa fonte única (ver `analytics/versao.py`): o rodapé da entrada e
+# este instalador leem do mesmo lugar, para nunca divergirem.
+sys.path.insert(0, str(RAIZ))
+from analytics.versao import VERSAO_ANALYTICS
 
 SCRIPT = RAIZ / "instalador" / "HexisAnalytics.iss"
 

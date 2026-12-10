@@ -112,6 +112,11 @@ def nao_informado(idioma: str = IDIOMA_PADRAO) -> str:
 # derivado, produzido depois do selo, e por isso mora no nível do caso.
 PASTA_DECIFRADOS = "decifrados"
 
+# Itens exportados do Analytics com seu recibo de cadeia de custódia. Saída
+# derivada (uma cópia conferida contra o selo), então mora no nível do caso,
+# NUNCA dentro da aquisição selada — ler para exportar não altera o selo.
+PASTA_EXPORTADOS = "exportados"
+
 
 def sanitizar_nome(nome: str) -> str:
     """Remove caracteres inválidos para nomes de pasta, preservando legibilidade."""
@@ -229,6 +234,17 @@ def pasta_dos_decifrados(pasta_aquisicao: Path) -> Path:
     if caso == pasta_aquisicao:
         return pasta_aquisicao.parent / f"{pasta_aquisicao.name}_{PASTA_DECIFRADOS}"
     return caso / PASTA_DECIFRADOS / pasta_aquisicao.name
+
+
+def pasta_de_exportados(pasta_caso: Path) -> Path:
+    """
+    Onde ficam os itens exportados do Analytics: `<caso>/exportados/`.
+
+    Aceita a pasta do caso OU a de uma aquisição (sobe ao caso), como as
+    demais. Nível do caso, sempre — a exportação é cópia derivada e nunca
+    entra na aquisição selada.
+    """
+    return pasta_do_caso(pasta_caso) / PASTA_EXPORTADOS
 
 
 def raiz_das_extracoes(pasta: Path) -> Path:
