@@ -668,6 +668,12 @@ class JanelaAnalytics(QMainWindow):
     def _estilo(self) -> str:
         c = self._cores()
         return f"""
+        /* A barra inteira em `fundo`, uniforme, como no Forensics. Sem isto a
+           janela força `#Sidebar`/`#SidebarCabecalho` a `fundo_alt` (mais
+           claro) e o miolo vira um retângulo emoldurado dentro da barra — no
+           Forensics o `fundo_alt` do tema nunca chega a pintar e tudo fica
+           `fundo`. Mantém-se a borda inferior do cabeçalho (vem do tema). */
+        #Sidebar, #SidebarCabecalho {{ background-color: {c.fundo}; }}
         #SidebarTexto {{ color: {c.texto_secundario}; padding: 2px 16px 2px 20px;
             background: transparent; }}
         #SidebarNota {{ color: {c.texto_secundario}; font-size: 11px;
